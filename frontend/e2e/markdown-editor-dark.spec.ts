@@ -110,7 +110,7 @@ test.describe('FlashAgenda - Markdown-Editor im dunklen Design', () => {
   test('Aktiver Fett-Button ist gelb hervorgehoben', async ({ page }) => {
     const editor = await openNewItemEditor(page);
     await editor.locator('[contenteditable="true"]').click();
-    await editor.locator('.mdxeditor-toolbar button[aria-label^="Bold"]').first().click();
+    await editor.locator('.mdxeditor-toolbar button[aria-label^="Fett"]').first().click();
     // aria-label switches after activation, so locate the toggled button by its state
     const activeBold = editor.locator('.mdxeditor-toolbar button[data-state="on"]').first();
     await expect(activeBold).toBeVisible();
@@ -120,7 +120,7 @@ test.describe('FlashAgenda - Markdown-Editor im dunklen Design', () => {
   test('Link-Dialog ist dunkel mit weißer Schrift', async ({ page }) => {
     const editor = await openNewItemEditor(page);
     await editor.locator('[contenteditable="true"]').click();
-    await editor.locator('.mdxeditor-toolbar button[aria-label^="Create link"]').first().click();
+    await editor.locator('.mdxeditor-toolbar button[aria-label^="Link einfügen"]').first().click();
 
     const popup = page.locator('.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"]');
     await expect(popup).toBeVisible();
@@ -170,7 +170,7 @@ test.describe('FlashAgenda - Markdown-Editor im dunklen Design', () => {
     test('Link-Dialog passt auf 390px', async ({ page }) => {
       const editor = await openNewItemEditor(page);
       await editor.locator('[contenteditable="true"]').click();
-      await editor.locator('.mdxeditor-toolbar button[aria-label^="Create link"]').first().click();
+      await editor.locator('.mdxeditor-toolbar button[aria-label^="Link einfügen"]').first().click();
       const popup = page.locator('.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"]');
       await expectInsideViewport(popup);
       await expectInsideViewport(popup.locator('button[type="submit"]'));
@@ -179,7 +179,7 @@ test.describe('FlashAgenda - Markdown-Editor im dunklen Design', () => {
 
     test('Bild-Dialog passt auf 390px', async ({ page }) => {
       const editor = await openNewItemEditor(page);
-      const img = editor.locator('.mdxeditor-toolbar button[aria-label^="Insert image"]').first();
+      const img = editor.locator('.mdxeditor-toolbar button[aria-label^="Bild einfügen"]').first();
       await img.scrollIntoViewIfNeeded();
       await img.click({ force: true });
       const dialog = page.locator('.mdxeditor-popup-container [class*="_dialogContent_"]').first();
@@ -202,11 +202,49 @@ test.describe('FlashAgenda - Markdown-Editor im dunklen Design', () => {
     test('URL-Feld im Link-Dialog behält seine bisherige Breite', async ({ page }) => {
       const editor = await openNewItemEditor(page);
       await editor.locator('[contenteditable="true"]').click();
-      await editor.locator('.mdxeditor-toolbar button[aria-label^="Create link"]').first().click();
+      await editor.locator('.mdxeditor-toolbar button[aria-label^="Link einfügen"]').first().click();
       const input = page.locator('.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"] input').first();
       await expect(input).toBeVisible();
       // 364px is the library's default on desktop, measured before this change
       expect(await css(input, 'width')).toBe('364px');
+    });
+  });
+
+  test.describe('Editor-Texte auf Deutsch', () => {
+    test('Bild-Dialog, Link-Dialog, Block-Typen und Tooltips sind deutsch', async ({ page }) => {
+      const editor = await openNewItemEditor(page);
+      const toolbar = editor.locator('.mdxeditor-toolbar');
+      for (const label of ['Rückgängig', 'Fett', 'Kursiv', 'Unterstrichen', 'Aufzählung', 'Link einfügen', 'Bild einfügen']) {
+        await expect(toolbar.locator(`button[aria-label^="${label}"]`).first()).toBeAttached();
+      }
+
+      await editor.locator('[contenteditable="true"]').click();
+      await toolbar.locator('[role="combobox"]').first().click();
+      const options = page.locator('.mdxeditor-popup-container [role="option"]');
+      await expect(options.filter({ hasText: 'Absatz' })).toBeVisible();
+      await expect(options.filter({ hasText: 'Zitat' })).toBeVisible();
+      await expect(options.filter({ hasText: 'Überschrift 1' })).toBeVisible();
+      await expect(options.filter({ hasText: /Paragraph|Heading|Quote/ })).toHaveCount(0);
+      await options.filter({ hasText: 'Absatz' }).click();
+
+      await editor.locator('[contenteditable="true"]').click();
+      await toolbar.locator('button[aria-label^="Link einfügen"]').first().click();
+      const link = page.locator('.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"]');
+      await expect(link).toBeVisible();
+      await expect(link).toContainText('Linktext');
+      await expect(link).toContainText('Speichern');
+      await expect(link).toContainText('Abbrechen');
+      await expect(link).not.toContainText(/Anchor text|Save|Cancel/);
+      await link.locator('button[type="reset"]').click();
+
+      const img = toolbar.locator('button[aria-label^="Bild einfügen"]').first();
+      await img.scrollIntoViewIfNeeded();
+      await img.click({ force: true });
+      const dialog = page.locator('.mdxeditor-popup-container [class*="_dialogContent_"]').first();
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText('Bild hochladen');
+      await expect(dialog).toContainText('Speichern');
+      await expect(dialog).not.toContainText(/Upload an image|Save|Cancel|Title:/);
     });
   });
 });

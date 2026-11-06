@@ -58,6 +58,7 @@ import { TransferItemModal } from './TransferItemModal';
 import { PersonChip, getAttendeeColor } from './PersonChip';
 import { formatTimer } from '../utils/attendeeUtils';
 import { isAgendaClosedForItems } from '../utils/agendaOverview';
+import { germanEditorTranslation } from '../utils/editorTranslation';
 
 export interface IAttachment {
   name: string;
@@ -1953,6 +1954,7 @@ export default function AgendaTimeline({
                   onChange={(newMarkdown) => setDescription(newMarkdown)}
                   placeholder="Details eingeben..."
                   plugins={EDITOR_PLUGINS}
+                  translation={germanEditorTranslation}
                 />
               </div>
 
