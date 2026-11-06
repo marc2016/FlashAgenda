@@ -507,40 +507,83 @@ body.p-overflow-hidden {
   padding-left: 1rem !important;
 }
 
-/* MDX Editor White Background Customization */
+/* MDX Editor – dark comic theme (global default for all editor instances) */
+
+/* Theme variables of the editor library. They are also set on the popup
+   container in <body>, so dropdowns, link dialog and tooltips turn dark too. */
+.mdxeditor,
+.mdxeditor-popup-container {
+  --basePageBg: #1f2937 !important;
+  --baseBase: #111827 !important;
+  --baseBgSubtle: #1f2937 !important;
+  --baseBg: #374151 !important;
+  --baseBgHover: #374151 !important;
+  --baseBgActive: #4b5563 !important;
+  --baseLine: #374151 !important;
+  --baseBorder: #4b5563 !important;
+  --baseBorderHover: #6b7280 !important;
+  --baseSolid: #9ca3af !important;
+  --baseSolidHover: #d1d5db !important;
+  --baseText: #f3f4f6 !important;
+  --baseTextContrast: #ffffff !important;
+  --accentBgSubtle: rgba(250, 204, 21, 0.12) !important;
+  --accentBg: rgba(250, 204, 21, 0.2) !important;
+  --accentBgHover: rgba(250, 204, 21, 0.28) !important;
+  --accentBgActive: rgba(250, 204, 21, 0.36) !important;
+  --accentLine: #facc15 !important;
+  --accentBorder: #facc15 !important;
+  --accentBorderHover: #fde047 !important;
+  --accentSolid: #facc15 !important;
+  --accentSolidHover: #fde047 !important;
+  --accentText: #facc15 !important;
+  --accentTextContrast: #fde047 !important;
+}
+
 .mdxeditor {
-  background-color: #ffffff !important;
-  color: #111827 !important;
+  background-color: #111827 !important;
+  color: #ffffff !important;
   border: 2px solid #000000 !important;
   border-radius: 8px !important;
+  box-shadow: 3px 3px 0px #000000 !important;
   font-family: inherit !important;
   min-height: 380px;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+.mdxeditor:focus-within {
+  border-color: #facc15 !important;
+  box-shadow: 4px 4px 0px #000000 !important;
+}
+
+.mdxeditor-toolbar,
 .mdxeditor-toolbar-container {
-  background-color: #f3f4f6 !important;
-  border-bottom: 1px solid #e5e7eb !important;
+  background-color: #1f2937 !important;
+  border-bottom: 1px solid #374151 !important;
   border-top-left-radius: 6px;
   border-top-right-radius: 6px;
-  color: #111827 !important;
+  color: #f3f4f6 !important;
 }
 
-.mdxeditor-toolbar-container button {
-  color: #111827 !important;
+.mdxeditor-toolbar button,
+.mdxeditor-toolbar [role="combobox"] {
+  color: #f3f4f6 !important;
 }
 
-.mdxeditor-toolbar-container button:hover {
-  background-color: #e5e7eb !important;
-  color: #ca8a04 !important;
+.mdxeditor-toolbar button:hover:not(:disabled) {
+  background-color: #374151 !important;
+  color: #facc15 !important;
 }
 
-.mdxeditor-toolbar-container button[aria-pressed="true"] {
+.mdxeditor-toolbar button[aria-pressed="true"],
+.mdxeditor-toolbar button[data-state="on"],
+.mdxeditor-toolbar button[aria-pressed="true"]:hover,
+.mdxeditor-toolbar button[data-state="on"]:hover {
   background-color: #facc15 !important;
   color: #111827 !important;
 }
 
 .mdxeditor-content-editable {
-  color: #111827 !important;
+  color: #ffffff !important;
   min-height: 320px;
   padding: 12px !important;
   cursor: text !important;
@@ -554,43 +597,87 @@ body.p-overflow-hidden {
   outline: none !important;
 }
 
-.mdxeditor-content-editable p,
-.mdxeditor-content-editable h1,
-.mdxeditor-content-editable h2,
-.mdxeditor-content-editable h3,
-.mdxeditor-content-editable h4,
-.mdxeditor-content-editable li,
-.mdxeditor-content-editable span,
-.mdxeditor-content-editable td,
-.mdxeditor-content-editable th,
-.mdxeditor-content-editable blockquote {
-  color: #111827 !important;
+.mdxeditor [contenteditable="true"] :is(p, h1, h2, h3, h4, h5, h6, li, span, td, th, blockquote, strong, em) {
+  color: #ffffff !important;
 }
 
+.mdxeditor [contenteditable="true"] a,
+.mdxeditor [contenteditable="true"] a span {
+  color: #facc15 !important;
+}
+
+/* Placeholder ("Details eingeben...") – grey, so it is distinguishable from text */
+.mdxeditor [class*="_placeholder_"],
+.mdxeditor [class*="_placeholder_"] p {
+  color: #9ca3af !important;
+}
+
+/* Popups (link dialog, image dialog, block type select, tooltips) */
 .mdxeditor-popup-container {
   z-index: 11000 !important;
-  background-color: #ffffff !important;
-  color: #111827 !important;
-  border: 1px solid #d1d5db !important;
-  border-radius: 8px !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25) !important;
+  color: #ffffff !important;
+}
+
+.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"],
+.mdxeditor-popup-container [class*="_popoverContent_"],
+.mdxeditor-popup-container [class*="_dialogContent_"],
+.mdxeditor-popup-container [class*="_largeDialogContent_"],
+.mdxeditor-popup-container [class*="_selectContainer_"],
+.mdxeditor-popup-container [class*="_toolbarNodeKindSelectContainer_"],
+.mdxeditor-popup-container [class*="_toolbarButtonDropdownContainer_"] {
+  background-color: #1f2937 !important;
+  color: #ffffff !important;
+  border: 1px solid #374151 !important;
+}
+
+.mdxeditor-popup-container [class*="_tooltipContent_"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+.mdxeditor-popup-container label,
+.mdxeditor-popup-container [role="option"],
+.mdxeditor-popup-container [class*="_dialogTitle_"] {
+  color: #ffffff !important;
 }
 
 .mdxeditor-popup-container input {
-  color: #111827 !important;
-  background-color: #f9fafb !important;
-  border: 1px solid #d1d5db !important;
+  color: #ffffff !important;
+  background-color: #111827 !important;
+  border: 1px solid #374151 !important;
 }
 
-/* Read-only MDX Editor inside comic-panel-dark / details container */
+.mdxeditor-popup-container input:focus {
+  border-color: #facc15 !important;
+  outline: none !important;
+}
+
+.mdxeditor-popup-container input::placeholder {
+  color: #9ca3af !important;
+}
+
+.mdxeditor-popup-container [class*="_secondaryButton_"] {
+  background-color: #374151 !important;
+  color: #ffffff !important;
+  border: 1px solid #4b5563 !important;
+}
+
+.mdxeditor-popup-container [class*="_secondaryButton_"]:hover {
+  border-color: #facc15 !important;
+}
+
+.mdxeditor-popup-container [class*="_primaryButton_"] {
+  color: #111827 !important;
+}
+
+/* Read-only MDX Editor inside comic-panel-dark: transparent on the panel */
 .comic-panel-dark .agenda-details-container,
-.comic-panel-dark .agenda-details-container *,
-.comic-panel-dark .mdxeditor,
-.comic-panel-dark .mdxeditor * {
+.comic-panel-dark .agenda-details-container * {
   color: #ffffff !important;
 }
 
 .comic-panel-dark .mdxeditor,
+.comic-panel-dark .mdxeditor:focus-within,
 .comic-panel-dark .mdxeditor-content-editable,
 .comic-panel-dark .mdxeditor-root-contenteditable,
 .comic-panel-dark .mdxeditor [contenteditable="true"],
@@ -598,6 +685,7 @@ body.p-overflow-hidden {
 .comic-panel-dark .mdxeditor-content-editable > div {
   background-color: transparent !important;
   border: none !important;
+  box-shadow: none !important;
   min-height: 0 !important;
   height: auto !important;
   padding: 0 !important;
