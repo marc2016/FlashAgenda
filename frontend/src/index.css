@@ -1140,3 +1140,49 @@ body.p-overflow-hidden {
 @media (max-width: 380px) {
   .agenda-tab { padding: 0.4rem 0.55rem; font-size: 0.9rem; }
 }
+
+/* Language switch (DE | EN) in the title row */
+.language-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 2px solid #000000;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0px #000000;
+  overflow: hidden;
+  background-color: #1f2937;
+}
+
+.language-switch-option {
+  appearance: none;
+  border: none;
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  min-width: 2.5rem;
+  background: transparent;
+  color: #d1d5db;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.language-switch-option + .language-switch-option {
+  border-left: 2px solid #000000;
+}
+
+.language-switch-option:hover:not(.is-active) {
+  color: #facc15;
+}
+
+.language-switch-option.is-active {
+  background-color: #facc15;
+  color: #111827;
+  cursor: default;
+}
+
+.language-switch-option:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}

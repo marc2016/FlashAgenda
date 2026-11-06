@@ -8,6 +8,7 @@ import UserCodeLoginModal from '../components/UserCodeLoginModal';
 import AchievementModal from '../components/AchievementModal';
 import PwaInstallBanner from '../components/PwaInstallBanner';
 import AgendaOverview from '../components/AgendaOverview';
+import { LanguageSwitch } from '../components/LanguageSwitch';
 
 export default function Home() {
   const [loading, setLoading] = useState(false);
@@ -219,7 +220,10 @@ export default function Home() {
       <div className="z-1 text-center p-3 sm:p-6 flex flex-column align-items-center max-w-full w-full">
         <div className="mb-2 sm:mb-4 css-logo-container">
           <img src="/favicon.svg" alt="FlashAgenda Icon" className="css-logo-icon" />
-          <h1 className="comic-font comic-text-shadow css-logo-text">FlashAgenda</h1>
+          <div className="flex align-items-center justify-content-center gap-3">
+            <h1 className="comic-font comic-text-shadow css-logo-text">FlashAgenda</h1>
+            <LanguageSwitch />
+          </div>
         </div>
 
         <Button 

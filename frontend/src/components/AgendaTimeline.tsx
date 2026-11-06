@@ -58,7 +58,9 @@ import { TransferItemModal } from './TransferItemModal';
 import { PersonChip, getAttendeeColor } from './PersonChip';
 import { formatTimer } from '../utils/attendeeUtils';
 import { isAgendaClosedForItems } from '../utils/agendaOverview';
-import { germanEditorTranslation } from '../utils/editorTranslation';
+import { editorTranslation } from '../utils/editorTranslation';
+import { useTranslation } from 'react-i18next';
+import { intlLocale } from '../i18n/format';
 
 export interface IAttachment {
   name: string;
@@ -322,7 +324,7 @@ const AgendaCard = memo(function AgendaCard({
   const createdAtLabel = useMemo(
     () =>
       item.createdAt
-        ? new Date(item.createdAt).toLocaleString('de-DE', {
+        ? new Date(item.createdAt).toLocaleString(intlLocale(), {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric',
@@ -336,7 +338,7 @@ const AgendaCard = memo(function AgendaCard({
   const updatedAtLabel = useMemo(
     () =>
       item.updatedAt
-        ? new Date(item.updatedAt).toLocaleString('de-DE', {
+        ? new Date(item.updatedAt).toLocaleString(intlLocale(), {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric',
@@ -710,7 +712,7 @@ const AgendaCard = memo(function AgendaCard({
                             size="xs"
                           />
                           <span className="text-xs text-gray-400">
-                            {new Date(comment.createdAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            {new Date(comment.createdAt).toLocaleString(intlLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
 
@@ -914,6 +916,8 @@ export default function AgendaTimeline({
   const titleInputRef = useRef<HTMLInputElement>(null);
   const editorRef = useRef<MDXEditorMethods>(null);
   const [editorKey, setEditorKey] = useState(0);
+  // Remount the editor when the UI language changes so its toolbar and dialogs pick up the new texts
+  const { i18n: editorI18n } = useTranslation();
   const [itemsCollapsed, toggleItems] = useCollapsedSection('items');
   const [sortMode, setSortMode] = useState<'date' | 'rating' | 'random'>(
     (agenda?.sortMode as any) || 'date'
@@ -1672,7 +1676,7 @@ export default function AgendaTimeline({
               }
 
               if (!isMeetingTimeReached) {
-                const scheduledDateStr = agenda?.date ? new Date(agenda.date).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '';
+                const scheduledDateStr = agenda?.date ? new Date(agenda.date).toLocaleString(intlLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '';
                 return (
                   <Button
                     label="Sitzung starten"
@@ -1948,13 +1952,13 @@ export default function AgendaTimeline({
               <div className="flex flex-column gap-2">
                 <label className="text-sm font-bold text-gray-300">Details:</label>
                 <MDXEditor
-                  key={editorKey}
+                  key={`${editorKey}-${editorI18n.language}`}
                   ref={editorRef}
                   markdown={description}
                   onChange={(newMarkdown) => setDescription(newMarkdown)}
                   placeholder="Details eingeben..."
                   plugins={EDITOR_PLUGINS}
-                  translation={germanEditorTranslation}
+                  translation={editorTranslation}
                 />
               </div>
 

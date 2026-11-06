@@ -17,6 +17,7 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 
 import '../utils/leafletSetup';
+import { LanguageSwitch } from './LanguageSwitch';
 
 const userLocationIcon = new L.DivIcon({
   className: 'user-location-marker',
@@ -655,6 +656,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
             );
           })()}
         </div>
+        <LanguageSwitch className="ml-auto align-self-start sm:align-self-center" />
       </div>
 
       {/* Details section (collapsible) */}

@@ -9,6 +9,7 @@ import SafeQRCode from './SafeQRCode';
 import { fetchGlobalAchievements, ACHIEVEMENT_CATEGORY_COLORS, type IGlobalAchievementsResult } from '../services/achievementService';
 import AchievementIcon from './AchievementIcon';
 import { PinnedAchievementBadge } from './PinnedAchievementBadge';
+import { intlLocale } from '../i18n/format';
 
 interface Props {
   visible: boolean;
@@ -489,7 +490,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                       <div className="flex flex-column min-w-0">
                         <span className="font-bold text-sm overflow-hidden text-overflow-ellipsis white-space-nowrap">{pk.label}</span>
                         <span className="text-xs text-gray-400">
-                          Angelegt am {pk.createdAt ? new Date(pk.createdAt).toLocaleDateString('de-DE') : '–'}
+                          Angelegt am {pk.createdAt ? new Date(pk.createdAt).toLocaleDateString(intlLocale()) : '–'}
                           {pk.backedUp ? ' · synchronisiert' : ''}
                         </span>
                       </div>

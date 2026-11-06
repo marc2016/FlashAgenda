@@ -6,6 +6,7 @@ import { Dialog } from 'primereact/dialog';
 import { Password } from 'primereact/password';
 import { Tag } from 'primereact/tag';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
+import { intlLocale } from '../i18n/format';
 
 export default function AdminPage() {
   const [agendas, setAgendas] = useState<any[]>([]);
@@ -274,7 +275,7 @@ export default function AdminPage() {
               <tbody>
                 {filteredAgendas.map((agenda) => {
                   const createdAtFormatted = agenda.createdAt 
-                    ? new Date(agenda.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                    ? new Date(agenda.createdAt).toLocaleDateString(intlLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
                     : 'Unbekannt';
                   const creatorName = agenda.createdBy || agenda.attendees?.[0]?.name || 'Unbekannt';
                   const attendeesCount = agenda.attendees?.length || 0;
