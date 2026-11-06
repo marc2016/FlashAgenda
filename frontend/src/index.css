@@ -670,6 +670,37 @@ body.p-overflow-hidden {
   color: #111827 !important;
 }
 
+/* Popups fit narrow screens: the library's inputs are a fixed 20rem wide */
+.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"],
+.mdxeditor-popup-container [class*="_dialogContent_"] {
+  max-width: calc(100vw - 16px) !important;
+  box-sizing: border-box !important;
+}
+
+.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"] *,
+.mdxeditor-popup-container [class*="_dialogContent_"] * {
+  min-width: 0;
+}
+
+.mdxeditor-popup-container [class*="_linkDialogInput_"],
+.mdxeditor-popup-container [class*="_dialogInput_"],
+.mdxeditor-popup-container [class*="_downshiftInput_"] {
+  width: 100% !important;
+  max-width: 20rem !important;
+}
+
+/* Image dialog: heading above the fields instead of beside them */
+.mdxeditor-popup-container [role="dialog"][class*="_dialogContent_"] {
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+
+.mdxeditor-popup-container [role="dialog"][class*="_dialogContent_"] > h2 {
+  margin: 0 !important;
+  padding: 0.25rem 0.5rem 0 !important;
+  font-size: 1.1rem !important;
+}
+
 /* Read-only MDX Editor inside comic-panel-dark: transparent on the panel */
 .comic-panel-dark .agenda-details-container,
 .comic-panel-dark .agenda-details-container * {

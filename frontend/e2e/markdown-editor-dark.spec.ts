@@ -155,4 +155,58 @@ test.describe('FlashAgenda - Markdown-Editor im dunklen Design', () => {
     expect(await css(readOnly, 'box-shadow')).toBe('none');
     expect(await css(readOnly.locator('p').first(), 'color')).toBe(WHITE);
   });
+
+  test.describe('Popups auf schmalen Bildschirmen', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    const expectInsideViewport = async (locator: Locator) => {
+      await expect(locator).toBeVisible();
+      const box = await locator.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    };
+
+    test('Link-Dialog passt auf 390px', async ({ page }) => {
+      const editor = await openNewItemEditor(page);
+      await editor.locator('[contenteditable="true"]').click();
+      await editor.locator('.mdxeditor-toolbar button[aria-label^="Create link"]').first().click();
+      const popup = page.locator('.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"]');
+      await expectInsideViewport(popup);
+      await expectInsideViewport(popup.locator('button[type="submit"]'));
+      await expectInsideViewport(popup.locator('button[type="reset"]'));
+    });
+
+    test('Bild-Dialog passt auf 390px', async ({ page }) => {
+      const editor = await openNewItemEditor(page);
+      const img = editor.locator('.mdxeditor-toolbar button[aria-label^="Insert image"]').first();
+      await img.scrollIntoViewIfNeeded();
+      await img.click({ force: true });
+      const dialog = page.locator('.mdxeditor-popup-container [class*="_dialogContent_"]').first();
+      await expectInsideViewport(dialog);
+      const inputs = dialog.locator('input:not([type="file"]):visible');
+      const count = await inputs.count();
+      expect(count).toBeGreaterThan(0);
+      for (let n = 0; n < count; n++) await expectInsideViewport(inputs.nth(n));
+
+      // Heading sits above the form, not beside it
+      const head = await dialog.locator('h2').boundingBox();
+      const form = await dialog.locator('form').boundingBox();
+      expect(head!.y + head!.height).toBeLessThanOrEqual(form!.y + 1);
+    });
+  });
+
+  test.describe('Popups auf dem Desktop', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('URL-Feld im Link-Dialog behält seine bisherige Breite', async ({ page }) => {
+      const editor = await openNewItemEditor(page);
+      await editor.locator('[contenteditable="true"]').click();
+      await editor.locator('.mdxeditor-toolbar button[aria-label^="Create link"]').first().click();
+      const input = page.locator('.mdxeditor-popup-container [class*="_linkDialogPopoverContent_"] input').first();
+      await expect(input).toBeVisible();
+      // 364px is the library's default on desktop, measured before this change
+      expect(await css(input, 'width')).toBe('364px');
+    });
+  });
 });
