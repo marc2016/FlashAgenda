@@ -61,6 +61,7 @@ import { isAgendaClosedForItems } from '../utils/agendaOverview';
 import { editorTranslation } from '../utils/editorTranslation';
 import { useTranslation } from 'react-i18next';
 import { intlLocale } from '../i18n/format';
+import { SESSION_NOTE_STORED_PREFIX } from '../utils/sessionNote';
 
 export interface IAttachment {
   name: string;
@@ -202,6 +203,7 @@ const AgendaCard = memo(function AgendaCard({
   const [commentAttachments, setCommentAttachments] = useState<IAttachment[]>([]);
   const [commentError, setCommentError] = useState('');
   const commentInputRef = useRef<HTMLDivElement>(null);
+  const { t, i18n } = useTranslation();
 
   const commentsList = item.comments || [];
   const commentsCount = commentsList.length;
@@ -254,8 +256,8 @@ const AgendaCard = memo(function AgendaCard({
       if (attendee) return attendee.name;
     }
     if (item.author && item.author !== 'Unbekannt') return item.author;
-    return item.createdBy || item.author || 'Unbekannt';
-  }, [item.createdBy, item.author, attendees]);
+    return item.createdBy || item.author || t('timeline.card.unknownAuthor');
+  }, [item.createdBy, item.author, attendees, t]);
 
   const authorAttendeeData = useMemo(() => {
     const { attendee, color } = getAttendeeColor(attendees, item.createdBy || authorName);
@@ -285,12 +287,12 @@ const AgendaCard = memo(function AgendaCard({
 
     Array.from(files).forEach((file) => {
       if (file.size > 10 * 1024 * 1024) {
-        setCommentError('Dateien dürfen maximal 10 MB groß sein.');
+        setCommentError(t('timeline.comments.errorTooLarge'));
         return;
       }
       const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
       if (!isPdf) {
-        setCommentError('Nur PDF-Dateien sind als Anhang in Kommentaren erlaubt.');
+        setCommentError(t('timeline.comments.errorPdfOnly'));
         return;
       }
       const reader = new FileReader();
@@ -332,7 +334,7 @@ const AgendaCard = memo(function AgendaCard({
             minute: '2-digit',
           })
         : null,
-    [item.createdAt]
+    [item.createdAt, i18n.language]
   );
 
   const updatedAtLabel = useMemo(
@@ -346,7 +348,7 @@ const AgendaCard = memo(function AgendaCard({
             minute: '2-digit',
           })
         : null,
-    [item.updatedAt]
+    [item.updatedAt, i18n.language]
   );
 
   return (
@@ -358,13 +360,13 @@ const AgendaCard = memo(function AgendaCard({
         <div className="flex-1 min-w-0 w-full sm:w-auto">
           <div className="flex flex-wrap gap-2 text-xs text-gray-500 mb-2 align-items-center">
             {createdAtLabel && (
-              <span className="flex align-items-center gap-1" title="Erstellt am">
+              <span className="flex align-items-center gap-1" title={t('timeline.card.createdAt')}>
                 <i className="pi pi-calendar-plus" style={{ fontSize: '0.7rem' }}></i>
                 {createdAtLabel}
               </span>
             )}
             {updatedAtLabel && (
-              <span className="flex align-items-center gap-1" title="Zuletzt bearbeitet am">
+              <span className="flex align-items-center gap-1" title={t('timeline.card.updatedAt')}>
                 <i className="pi pi-pencil" style={{ fontSize: '0.7rem' }}></i>
                 {updatedAtLabel}
               </span>
@@ -373,7 +375,7 @@ const AgendaCard = memo(function AgendaCard({
               <span
                 data-testid={`item-duration-badge-${index}`}
                 className="flex align-items-center gap-1 text-yellow-400 font-semibold"
-                title="Dauer in der Sitzung"
+                title={t('timeline.card.duration')}
               >
                 <i className="pi pi-clock" style={{ fontSize: '0.7rem' }} />
                 <span>{formatTimer(item.durationSeconds)}</span>
@@ -385,13 +387,13 @@ const AgendaCard = memo(function AgendaCard({
                 name={authorName}
                 avatarUrl={authorAttendeeData.attendee?.avatarUrl}
                 color={authorAttendeeData.chipColor}
-                title={`Erstellt von ${authorName}`}
+                title={t('timeline.card.createdBy', { name: authorName })}
                 size="sm"
               />
 
               {recipientAttendeeData && (
                 <>
-                  <i className="pi pi-arrow-right text-yellow-400 font-bold text-xs mx-1" title="Übertragen an" />
+                  <i className="pi pi-arrow-right text-yellow-400 font-bold text-xs mx-1" title={t('timeline.card.transferredToIcon')} />
                   <PersonChip
                     name={recipientAttendeeData.name}
                     avatarUrl={recipientAttendeeData.attendee?.avatarUrl}
@@ -399,10 +401,10 @@ const AgendaCard = memo(function AgendaCard({
                     status={recipientAttendeeData.status}
                     title={
                       recipientAttendeeData.status === 'pending'
-                        ? `Übertragung an ${recipientAttendeeData.name} (ausstehend)`
+                        ? t('timeline.card.transferPending', { name: recipientAttendeeData.name })
                         : recipientAttendeeData.status === 'rejected'
-                        ? `Übertragung an ${recipientAttendeeData.name} (abgelehnt)`
-                        : `Übertragen an ${recipientAttendeeData.name}`
+                        ? t('timeline.card.transferRejected', { name: recipientAttendeeData.name })
+                        : t('timeline.card.transferredTo', { name: recipientAttendeeData.name })
                     }
                     size="sm"
                   />
@@ -412,7 +414,7 @@ const AgendaCard = memo(function AgendaCard({
                       rounded
                       text
                       className="p-button-xs text-yellow-400 hover:text-red-400 p-0 ml-1"
-                      title="Übertragung abbrechen"
+                      title={t('timeline.card.cancelTransfer')}
                       onClick={() => onCancelTransfer(index)}
                       style={{ width: '1.4rem', height: '1.4rem' }}
                     />
@@ -429,7 +431,7 @@ const AgendaCard = memo(function AgendaCard({
           <button
             type="button"
             className="comic-group-btn"
-            title="Kommentare"
+            title={t('timeline.card.comments')}
             onClick={() => {
               setDetailsOpen(true);
               setShowCommentForm(true);
@@ -450,7 +452,7 @@ const AgendaCard = memo(function AgendaCard({
             <button
               type="button"
               className={`comic-group-btn ${isPinned ? 'comic-group-btn-active-yellow' : ''}`}
-              title={isPinned ? 'Anpinnung aufheben' : 'Agendapunkt anpinnen'}
+              title={isPinned ? t('timeline.card.unpin') : t('timeline.card.pin')}
               onClick={() => onTogglePinned(index)}
             >
               <i className={isPinned ? 'mdi mdi-pin text-lg' : 'mdi mdi-pin-outline text-lg'}></i>
@@ -460,7 +462,7 @@ const AgendaCard = memo(function AgendaCard({
           <button
             type="button"
             className={`comic-group-btn ${hasUpvoted ? 'comic-group-btn-active-yellow' : ''}`}
-            title={hasUpvoted ? 'Daumen zurücknehmen' : 'Daumen hoch'}
+            title={hasUpvoted ? t('timeline.card.removeUpvote') : t('timeline.card.upvote')}
             onClick={() => onToggleUpvote(index)}
           >
             <i className={`pi ${hasUpvoted ? 'pi-thumbs-up-fill' : 'pi-thumbs-up'} text-base`}></i>
@@ -474,7 +476,7 @@ const AgendaCard = memo(function AgendaCard({
           <button
             type="button"
             className={`comic-group-btn ${isCompleted ? 'comic-group-btn-active-green' : ''}`}
-            title={isCompleted ? 'Als noch nicht besprochen markieren' : 'Als besprochen markieren'}
+            title={isCompleted ? t('timeline.card.markOpen') : t('timeline.card.markDone')}
             onClick={() => onToggleCompleted(index)}
           >
             <i className={`pi ${isCompleted ? 'pi-check-circle' : 'pi-circle'} text-base`}></i>
@@ -484,7 +486,7 @@ const AgendaCard = memo(function AgendaCard({
             type="button"
             disabled={!isItemCreator}
             className="comic-group-btn"
-            title={isItemCreator ? 'Agendapunkt an Teilnehmer übertragen' : 'Nur der Ersteller kann diesen Agendapunkt übertragen'}
+            title={isItemCreator ? t('timeline.card.transfer') : t('timeline.card.transferCreatorOnly')}
             onClick={() => {
               if (isItemCreator && onOpenTransferModal) onOpenTransferModal(index);
             }}
@@ -497,7 +499,7 @@ const AgendaCard = memo(function AgendaCard({
             type="button"
             disabled={!isItemCreator}
             className="comic-group-btn"
-            title={isItemCreator ? 'Titel & Beschreibung bearbeiten' : 'Nur der Ersteller kann Titel & Beschreibung bearbeiten'}
+            title={isItemCreator ? t('timeline.card.edit') : t('timeline.card.editCreatorOnly')}
             onClick={() => {
               if (isItemCreator) onEdit(index);
             }}
@@ -509,7 +511,7 @@ const AgendaCard = memo(function AgendaCard({
             type="button"
             disabled={!isItemCreator}
             className="comic-group-btn comic-group-btn-danger"
-            title={isItemCreator ? 'Agendapunkt löschen' : 'Nur der Ersteller kann diesen Agendapunkt löschen'}
+            title={isItemCreator ? t('timeline.card.delete') : t('timeline.card.deleteCreatorOnly')}
             onClick={() => {
               if (isItemCreator) onDelete(index);
             }}
@@ -526,11 +528,11 @@ const AgendaCard = memo(function AgendaCard({
             <div className="flex align-items-center gap-2">
               <i className="pi pi-chart-bar text-yellow-500 text-base font-bold" />
               <span className="font-bold text-white text-sm sm:text-base">
-                {item.poll.question?.trim() || 'Abstimmung'}
+                {item.poll.question?.trim() || t('timeline.card.pollFallback')}
               </span>
             </div>
             <Button
-              label="Abstimmen"
+              label={t('timeline.card.vote')}
               icon="pi pi-check-square"
               onClick={() => onOpenVoteModal(index)}
               className="p-button-warning comic-button p-button-xs font-bold py-1 px-2 text-xs"
@@ -547,7 +549,7 @@ const AgendaCard = memo(function AgendaCard({
                   <div className="flex justify-content-between align-items-center text-xs text-gray-200 font-bold">
                     <span>{opt.text}</span>
                     <span className="text-yellow-400 font-bold">
-                      {optionVotesCount} {optionVotesCount === 1 ? 'Stimme' : 'Stimmen'} ({percentage}%)
+                      {t('timeline.card.votes', { count: optionVotesCount })} ({percentage}%)
                     </span>
                   </div>
 
@@ -596,7 +598,7 @@ const AgendaCard = memo(function AgendaCard({
       {hasDetails && (
         <div className="flex justify-content-center mt-3">
           <Button
-            label="Details"
+            label={t('timeline.card.details')}
             icon={detailsOpen ? 'pi pi-angle-up' : 'pi pi-angle-down'}
             iconPos="right"
             onClick={() => setDetailsOpen((o) => !o)}
@@ -622,7 +624,7 @@ const AgendaCard = memo(function AgendaCard({
                 <div className={`flex align-items-center gap-2 flex-wrap ${item.description ? 'mt-3 pt-3 border-top-1 border-gray-700' : ''}`}>
                   <span className="text-xs font-bold text-gray-300 flex align-items-center gap-2 mr-2">
                     <i className="pi pi-thumbs-up text-yellow-400 text-sm" />
-                    <span>Daumen hoch von:</span>
+                    <span>{t('timeline.card.upvotedBy')}</span>
                   </span>
                   {item.upvotes.map((voterId, vIdx) => {
                     const { attendee, color } = getAttendeeColor(attendees, voterId, vIdx);
@@ -659,7 +661,7 @@ const AgendaCard = memo(function AgendaCard({
                       >
                         <img
                           src={imgUrl}
-                          alt={`${item.title} - Bild ${imgIdx + 1}`}
+                          alt={t('timeline.card.imageAlt', { title: item.title, n: imgIdx + 1 })}
                           className="h-auto border-round cursor-pointer hover:opacity-90 transition-opacity"
                           style={{
                             maxHeight: itemImages.length === 1 ? '220px' : '110px',
@@ -671,7 +673,7 @@ const AgendaCard = memo(function AgendaCard({
                           }}
                           loading="lazy"
                           onClick={() => onPreviewImage(imgUrl)}
-                          title="Klicken zum Vergrößern"
+                          title={t('timeline.card.clickToEnlarge')}
                         />
                       </div>
                     ))}
@@ -686,7 +688,7 @@ const AgendaCard = memo(function AgendaCard({
             <div className="flex align-items-center justify-content-between mb-3">
               <span className="font-bold text-white text-sm flex align-items-center gap-2">
                 <i className="pi pi-comments text-yellow-400" />
-                <span>Kommentare ({commentsCount})</span>
+                <span>{t('timeline.comments.heading', { n: commentsCount })}</span>
               </span>
             </div>
 
@@ -722,14 +724,14 @@ const AgendaCard = memo(function AgendaCard({
                             rounded
                             text
                             className="text-gray-400 hover:text-red-400 p-0"
-                            title="Kommentar löschen"
+                            title={t('timeline.comments.delete')}
                             onClick={() => onDeleteComment(index, comment.id)}
                           />
                         )}
                       </div>
 
                       {comment.text && (
-                        <p className="my-1.5 text-sm text-gray-200 word-break-break-word whitespace-pre-wrap">{comment.text}</p>
+                        <p className="my-1.5 text-sm text-gray-200 word-break-break-word whitespace-pre-wrap">{comment.text.replace(`**${SESSION_NOTE_STORED_PREFIX}**`, `**${t('live.notes.storedPrefix')}**`)}</p>
                       )}
 
                       {/* Anhänge (Bilder & PDFs) */}
@@ -752,7 +754,7 @@ const AgendaCard = memo(function AgendaCard({
                                   className="flex align-items-center gap-2 text-xs text-yellow-400 hover:underline p-1 bg-yellow-900-alpha-30 border-round"
                                 >
                                   <i className="pi pi-file-pdf text-red-400 text-lg" />
-                                  <span>{att.name} (PDF öffnen)</span>
+                                  <span>{t('timeline.comments.openPdf', { name: att.name })}</span>
                                 </a>
                               )}
                             </div>
@@ -795,7 +797,7 @@ const AgendaCard = memo(function AgendaCard({
             <div className="mt-2">
               {!showCommentForm ? (
                 <Button
-                  label="Kommentar hinzufügen"
+                  label={t('timeline.comments.add')}
                   icon="pi pi-plus"
                   className="comic-button-secondary p-button-sm font-bold"
                   onClick={() => setShowCommentForm(true)}
@@ -805,7 +807,7 @@ const AgendaCard = memo(function AgendaCard({
                   <InputTextarea
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
-                    placeholder="Schreibe einen Kommentar..."
+                    placeholder={t('timeline.comments.placeholder')}
                     rows={2}
                     autoResize
                     className="comic-input text-white text-sm p-2 w-full"
@@ -852,13 +854,13 @@ const AgendaCard = memo(function AgendaCard({
                         className="p-button comic-button-secondary p-button-sm cursor-pointer flex align-items-center gap-1 text-xs font-bold py-2 px-3"
                       >
                         <i className="pi pi-paperclip" />
-                        <span>PDF anhängen (max. 10 MB)</span>
+                        <span>{t('timeline.comments.attachPdf')}</span>
                       </label>
                     </div>
 
                     <div className="flex gap-2">
                       <Button
-                        label="Abbrechen"
+                        label={t('timeline.comments.cancel')}
                         className="comic-button-secondary p-button-sm"
                         onClick={() => {
                           setShowCommentForm(false);
@@ -868,7 +870,7 @@ const AgendaCard = memo(function AgendaCard({
                         }}
                       />
                       <Button
-                        label="Kommentieren"
+                        label={t('timeline.comments.submit')}
                         icon="pi pi-send"
                         className="p-button-warning comic-button p-button-sm font-bold"
                         disabled={!commentText.trim() && commentAttachments.length === 0}
@@ -917,7 +919,7 @@ export default function AgendaTimeline({
   const editorRef = useRef<MDXEditorMethods>(null);
   const [editorKey, setEditorKey] = useState(0);
   // Remount the editor when the UI language changes so its toolbar and dialogs pick up the new texts
-  const { i18n: editorI18n } = useTranslation();
+  const { t, i18n: editorI18n } = useTranslation();
   const [itemsCollapsed, toggleItems] = useCollapsedSection('items');
   const [sortMode, setSortMode] = useState<'date' | 'rating' | 'random'>(
     (agenda?.sortMode as any) || 'date'
@@ -929,7 +931,10 @@ export default function AgendaTimeline({
   // Poll creation & voting state
   const [enablePoll, setEnablePoll] = useState(false);
   const [pollQuestion, setPollQuestion] = useState('');
-  const [pollOptions, setPollOptions] = useState<string[]>(['Option 1', 'Option 2']);
+  const [pollOptions, setPollOptions] = useState<string[]>(() => [
+    t('timeline.dialog.optionDefault', { n: 1 }),
+    t('timeline.dialog.optionDefault', { n: 2 }),
+  ]);
   const [pollAllowMultiple, setPollAllowMultiple] = useState(false);
 
   const [voteModalVisible, setVoteModalVisible] = useState(false);
@@ -1080,7 +1085,7 @@ export default function AgendaTimeline({
     setUploadError('');
     setEnablePoll(false);
     setPollQuestion('');
-    setPollOptions(['Option 1', 'Option 2']);
+    setPollOptions([t('timeline.dialog.optionDefault', { n: 1 }), t('timeline.dialog.optionDefault', { n: 2 })]);
     setPollAllowMultiple(false);
     setEditingIndex(null);
     setShowDetails(false);
@@ -1091,7 +1096,7 @@ export default function AgendaTimeline({
       setEditorKey((k) => k + 1);
     }
     setVisible(true);
-  }, []);
+  }, [t]);
 
   const openEdit = useCallback(
     (index: number) => {
@@ -1116,7 +1121,7 @@ export default function AgendaTimeline({
       } else {
         setEnablePoll(false);
         setPollQuestion('');
-        setPollOptions(['Option 1', 'Option 2']);
+        setPollOptions([t('timeline.dialog.optionDefault', { n: 1 }), t('timeline.dialog.optionDefault', { n: 2 })]);
         setPollAllowMultiple(false);
       }
 
@@ -1128,7 +1133,7 @@ export default function AgendaTimeline({
       }
       setVisible(true);
     },
-    []
+    [t]
   );
 
   const handleImageFileChange = useCallback(
@@ -1139,7 +1144,7 @@ export default function AgendaTimeline({
 
       const maxAllowed = 5 - imageUrls.length;
       if (maxAllowed <= 0) {
-        setUploadError('Es dürfen maximal 5 Bilder pro Punkt hochgeladen werden.');
+        setUploadError(t('timeline.dialog.errorMaxImages'));
         return;
       }
 
@@ -1183,23 +1188,23 @@ export default function AgendaTimeline({
       });
 
       if (hasOverLimit) {
-        setUploadError('Einige Bilder wurden übersprungen, da sie das Limit von 10 MB überschreiten.');
+        setUploadError(t('timeline.dialog.errorImagesSkipped'));
       }
       e.target.value = '';
     },
-    [imageUrls]
+    [imageUrls, t]
   );
 
   const handleAddUrlImage = useCallback(() => {
     setUploadError('');
     if (!newUrlInput.trim()) return;
     if (imageUrls.length >= 5) {
-      setUploadError('Es dürfen maximal 5 Bilder pro Punkt hochgeladen werden.');
+      setUploadError(t('timeline.dialog.errorMaxImages'));
       return;
     }
     setImageUrls((prev) => [...prev, newUrlInput.trim()]);
     setNewUrlInput('');
-  }, [newUrlInput, imageUrls]);
+  }, [newUrlInput, imageUrls, t]);
 
   const toggleCompleted = useCallback(
     async (index: number) => {
@@ -1409,7 +1414,7 @@ export default function AgendaTimeline({
           onClick={() => toggleCompleted(index)}
           className="flex w-2rem h-2rem align-items-center justify-content-center border-circle z-1 shadow-1 cursor-pointer transition-transform hover:scale-110"
           style={{ backgroundColor: isPinned ? '#f59e0b' : '#eab308' }}
-          title={isCompleted ? 'Als noch nicht besprochen markieren' : 'Als besprochen markieren'}
+          title={isCompleted ? t('timeline.card.markOpen') : t('timeline.card.markDone')}
         >
           {isCompleted ? (
             <i className="pi pi-check text-gray-900 font-bold"></i>
@@ -1424,7 +1429,7 @@ export default function AgendaTimeline({
         </span>
       );
     },
-    [toggleCompleted]
+    [toggleCompleted, t]
   );
 
   const handleAddComment = useCallback(
@@ -1609,7 +1614,7 @@ export default function AgendaTimeline({
           <div className="flex align-items-center gap-2 flex-wrap">
             <div className="flex align-items-center gap-2 cursor-pointer select-none" onClick={toggleItems} data-testid="section-heading-items">
               <i className="mdi mdi-format-list-checks text-yellow-500 text-2xl sm:text-3xl" style={{ textShadow: '2px 2px 0px #000' }} aria-hidden="true" />
-              <h3 className="comic-font text-2xl sm:text-3xl m-0 text-yellow-500" style={{ textShadow: '2px 2px 0px #000' }}>Agendapunkte</h3>
+              <h3 className="comic-font text-2xl sm:text-3xl m-0 text-yellow-500" style={{ textShadow: '2px 2px 0px #000' }}>{t('timeline.header.title')}</h3>
             </div>
             
             <span
@@ -1623,10 +1628,10 @@ export default function AgendaTimeline({
                 boxSizing: 'border-box',
                 lineHeight: 1
               }}
-              title={`${completedCount} von ${totalCount} Agendampunkten besprochen`}
+              title={t('timeline.header.progressTitle', { completed: completedCount, total: totalCount })}
             >
               <i className="pi pi-check-circle text-yellow-400 text-sm"></i>
-              <span>{completedCount}/{totalCount} besprochen</span>
+              <span>{t('timeline.header.progress', { completed: completedCount, total: totalCount })}</span>
             </span>
 
             {onStartLiveMeeting && (() => {
@@ -1636,7 +1641,7 @@ export default function AgendaTimeline({
               if (isCompleted) {
                 return (
                   <Button
-                    label="Sitzung abgeschlossen"
+                    label={t('timeline.header.meetingCompleted')}
                     icon="pi pi-check"
                     disabled
                     className="comic-button-secondary flex-shrink-0 flex align-items-center justify-content-center gap-2 font-bold px-3 text-xs sm:text-sm opacity-60 cursor-not-allowed"
@@ -1648,7 +1653,7 @@ export default function AgendaTimeline({
                       boxSizing: 'border-box',
                       lineHeight: 1
                     }}
-                    title="Die Sitzung wurde bereits abgeschlossen und kann nicht erneut gestartet werden."
+                    title={t('timeline.header.meetingCompletedTitle')}
                     data-testid="live-meeting-completed-btn"
                   />
                 );
@@ -1657,7 +1662,7 @@ export default function AgendaTimeline({
               if (isResumable) {
                 return (
                   <Button
-                    label="Sitzung fortsetzen"
+                    label={t('timeline.header.resumeMeeting')}
                     icon="pi pi-play"
                     className="comic-button-warning flex-shrink-0 flex align-items-center justify-content-center gap-2 font-bold px-3 text-xs sm:text-sm"
                     style={{
@@ -1669,7 +1674,7 @@ export default function AgendaTimeline({
                       lineHeight: 1
                     }}
                     onClick={onStartLiveMeeting}
-                    title="Bereits gestartete Sitzung fortsetzen"
+                    title={t('timeline.header.resumeMeetingTitle')}
                     data-testid="resume-live-meeting-btn"
                   />
                 );
@@ -1679,7 +1684,7 @@ export default function AgendaTimeline({
                 const scheduledDateStr = agenda?.date ? new Date(agenda.date).toLocaleString(intlLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '';
                 return (
                   <Button
-                    label="Sitzung starten"
+                    label={t('timeline.header.startMeeting')}
                     icon="pi pi-clock"
                     disabled
                     className="comic-button-secondary flex-shrink-0 flex align-items-center justify-content-center gap-2 font-bold px-3 text-xs sm:text-sm opacity-60 cursor-not-allowed"
@@ -1691,7 +1696,7 @@ export default function AgendaTimeline({
                       boxSizing: 'border-box',
                       lineHeight: 1
                     }}
-                    title={scheduledDateStr ? `Sitzung kann erst zum geplanten Zeitpunkt gestartet werden (${scheduledDateStr})` : 'Sitzung kann erst zum geplanten Zeitpunkt gestartet werden'}
+                    title={scheduledDateStr ? t('timeline.header.startMeetingNotYetAt', { date: scheduledDateStr }) : t('timeline.header.startMeetingNotYet')}
                     data-testid="start-live-meeting-disabled-btn"
                   />
                 );
@@ -1699,7 +1704,7 @@ export default function AgendaTimeline({
 
               return (
                 <Button
-                  label="Sitzung starten"
+                  label={t('timeline.header.startMeeting')}
                   icon="pi pi-play"
                   className="comic-button-success flex-shrink-0 flex align-items-center justify-content-center gap-2 font-bold px-3 text-xs sm:text-sm"
                   style={{
@@ -1711,7 +1716,7 @@ export default function AgendaTimeline({
                     lineHeight: 1
                   }}
                   onClick={onStartLiveMeeting}
-                  title="Interaktiven Sitzungsmodus mit Anwesenheitsabfrage & Timern starten"
+                  title={t('timeline.header.startMeetingTitle')}
                   data-testid="start-live-meeting-btn"
                 />
               );
@@ -1728,10 +1733,10 @@ export default function AgendaTimeline({
                     className={sortMode === 'date' ? 'comic-button flex-shrink-0 flex align-items-center gap-1' : 'comic-button-secondary flex-shrink-0 flex align-items-center gap-1'}
                     title={
                       agenda?.liveMeetingActive
-                        ? 'Sortierung ist während einer aktiven Sitzung gesperrt'
+                        ? t('timeline.header.sortLocked')
                         : sortMode === 'date'
-                        ? `Nach Datum sortiert (${sortOrder === 'asc' ? 'älteste zuerst' : 'neueste zuerst'}). Klicken zum Ändern.`
-                        : 'Nach Datum sortieren'
+                        ? t('timeline.header.sortedByDate', { order: sortOrder === 'asc' ? t('timeline.header.oldestFirst') : t('timeline.header.newestFirst') })
+                        : t('timeline.header.sortByDate')
                     }
                   >
                     <i className="pi pi-calendar"></i>
@@ -1745,10 +1750,10 @@ export default function AgendaTimeline({
                     className={sortMode === 'rating' ? 'comic-button flex-shrink-0 flex align-items-center gap-1' : 'comic-button-secondary flex-shrink-0 flex align-items-center gap-1'}
                     title={
                       agenda?.liveMeetingActive
-                        ? 'Sortierung ist während einer aktiven Sitzung gesperrt'
+                        ? t('timeline.header.sortLocked')
                         : sortMode === 'rating'
-                        ? `Nach Bewertung sortiert (${sortOrder === 'desc' ? 'meiste zuerst' : 'wenigste zuerst'}). Klicken zum Ändern.`
-                        : 'Nach Bewertung sortieren'
+                        ? t('timeline.header.sortedByRating', { order: sortOrder === 'desc' ? t('timeline.header.mostFirst') : t('timeline.header.fewestFirst') })
+                        : t('timeline.header.sortByRating')
                     }
                   >
                     <i className="pi pi-thumbs-up"></i>
@@ -1760,7 +1765,7 @@ export default function AgendaTimeline({
                     onClick={sortRandomly}
                     disabled={agenda?.liveMeetingActive}
                     className={sortMode === 'random' ? 'comic-button flex-shrink-0 flex align-items-center' : 'comic-button-secondary flex-shrink-0 flex align-items-center'}
-                    title={agenda?.liveMeetingActive ? 'Sortierung ist während einer aktiven Sitzung gesperrt' : sortMode === 'random' ? 'Zufällig sortiert. Erneut klicken zum Mischen.' : 'Zufällig sortieren'}
+                    title={agenda?.liveMeetingActive ? t('timeline.header.sortLocked') : sortMode === 'random' ? t('timeline.header.sortedRandom') : t('timeline.header.sortRandom')}
                   >
                     <i className="mdi mdi-dice-multiple"></i>
                   </Button>
@@ -1777,14 +1782,14 @@ export default function AgendaTimeline({
                     icon={isClosed ? 'pi pi-lock-open' : 'pi pi-lock'}
                     onClick={toggleManualClose}
                     className="comic-button-secondary flex-shrink-0"
-                    title={isClosed ? 'Agenda wieder öffnen' : 'Agenda schließen'}
+                    title={isClosed ? t('timeline.header.reopenAgenda') : t('timeline.header.closeAgenda')}
                   />
                 </div>
               )}
             </div>
           )}
         </div>
-        <SectionCollapseToggle sectionId="items" label="Agendapunkte" collapsed={itemsCollapsed} onToggle={toggleItems} />
+        <SectionCollapseToggle sectionId="items" label={t('timeline.header.title')} collapsed={itemsCollapsed} onToggle={toggleItems} />
       </div>
 
       {!itemsCollapsed && (
@@ -1795,8 +1800,8 @@ export default function AgendaTimeline({
               style={{ backgroundColor: 'rgba(234, 179, 8, 0.15)', border: '1px solid rgba(234, 179, 8, 0.4)' }}
             >
               <i className="pi pi-lock text-yellow-400 text-sm" />
-              <span className="text-gray-200 text-xs sm:text-sm font-semibold">Agenda ist geschlossen</span>
-              <span className="text-gray-400 text-xs hidden sm:inline">— Keine neuen Agendapunkte möglich</span>
+              <span className="text-gray-200 text-xs sm:text-sm font-semibold">{t('timeline.header.closedBanner')}</span>
+              <span className="text-gray-400 text-xs hidden sm:inline">{t('timeline.header.closedHint')}</span>
             </div>
           )}
 
@@ -1809,7 +1814,7 @@ export default function AgendaTimeline({
               className="w-full"
             />
           ) : (
-            <p className="text-gray-400 mb-4">Noch keine Agendapunkte vorhanden.</p>
+            <p className="text-gray-400 mb-4">{t('timeline.header.empty')}</p>
           )}
         </>
       )}
@@ -1822,7 +1827,7 @@ export default function AgendaTimeline({
             onClick={openNew}
             className="p-button-warning comic-button border-circle flex align-items-center justify-content-center p-0 shadow-none"
             style={{ width: '3.75rem', height: '3.75rem' }}
-            title="Neuen Agendapunkt hinzufügen"
+            title={t('timeline.header.addItem')}
           />
         </div>
       )}
@@ -1832,7 +1837,7 @@ export default function AgendaTimeline({
         header={
           <div className="flex align-items-center gap-2">
             <i className="pi pi-bookmark text-yellow-400 text-xl" />
-            <span>{editingIndex !== null ? 'Agendapunkt bearbeiten' : 'Neuer Agendapunkt'}</span>
+            <span>{editingIndex !== null ? t('timeline.dialog.editTitle') : t('timeline.dialog.newTitle')}</span>
           </div>
         }
         visible={visible}
@@ -1855,14 +1860,14 @@ export default function AgendaTimeline({
         <div className="flex flex-column gap-3 pt-3">
           <div className="p-inputgroup">
             <span className="p-inputgroup-addon bg-gray-700 border-gray-600"><i className="pi pi-bookmark"></i></span>
-            <InputText ref={titleInputRef} placeholder="Titel" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus className="bg-gray-800 text-white border-gray-600" />
+            <InputText ref={titleInputRef} placeholder={t('timeline.dialog.titlePlaceholder')} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus className="bg-gray-800 text-white border-gray-600" />
           </div>
 
           {/* Toggle Button for Details & Bild */}
           <div className="border-top-1 border-gray-700 pt-2 flex align-items-center">
             <Button
               icon={showDetails ? 'pi pi-chevron-up' : 'pi pi-chevron-down'}
-              label={showDetails ? 'Details & Bild einklappen' : 'Details & Bild hinzufügen...'}
+              label={showDetails ? t('timeline.dialog.hideDetails') : t('timeline.dialog.showDetails')}
               text
               className="text-gray-400 hover:text-yellow-400 p-0 text-sm font-bold"
               onClick={() => setShowDetails(!showDetails)}
@@ -1875,7 +1880,7 @@ export default function AgendaTimeline({
               <div className="flex flex-column gap-2">
                 <div className="flex align-items-center justify-content-between">
                   <label className="text-sm font-bold text-gray-300">
-                    Bilder ({imageUrls.length}/5 - max. 10 MB je Bild):
+                    {t('timeline.dialog.images', { n: imageUrls.length })}
                   </label>
                 </div>
                 {uploadError && (
@@ -1899,9 +1904,9 @@ export default function AgendaTimeline({
                       className="p-button p-button-outlined p-button-warning cursor-pointer flex align-items-center gap-2 text-sm py-2 px-3 border-round"
                     >
                       <i className="pi pi-upload"></i>
-                      <span>{imageUrls.length > 0 ? 'Weitere Bilder hochladen' : 'Bilder von Gerät hochladen'}</span>
+                      <span>{imageUrls.length > 0 ? t('timeline.dialog.uploadMore') : t('timeline.dialog.uploadFromDevice')}</span>
                     </label>
-                    <span className="text-gray-400 text-xs">oder URL:</span>
+                    <span className="text-gray-400 text-xs">{t('timeline.dialog.orUrl')}</span>
                     <InputText
                       placeholder="https://..."
                       value={newUrlInput}
@@ -1919,7 +1924,7 @@ export default function AgendaTimeline({
                       icon="pi pi-plus"
                       className="p-button-warning p-button-sm"
                       onClick={handleAddUrlImage}
-                      title="Bild-URL hinzufügen"
+                      title={t('timeline.dialog.addImageUrl')}
                     />
                   </div>
                 )}
@@ -1932,7 +1937,7 @@ export default function AgendaTimeline({
                         className="relative border-round overflow-hidden bg-black-alpha-60 p-1 flex align-items-center justify-content-center"
                         style={{ width: '80px', height: '80px' }}
                       >
-                        <img src={url} alt={`Vorschau ${idx + 1}`} className="max-w-full max-h-full object-contain border-round" />
+                        <img src={url} alt={t('timeline.dialog.previewAlt', { n: idx + 1 })} className="max-w-full max-h-full object-contain border-round" />
                         <Button
                           type="button"
                           icon="pi pi-times"
@@ -1940,7 +1945,7 @@ export default function AgendaTimeline({
                           severity="danger"
                           className="absolute top-0 right-0 p-1"
                           style={{ width: '1.25rem', height: '1.25rem', fontSize: '0.65rem' }}
-                          title="Bild entfernen"
+                          title={t('timeline.dialog.removeImage')}
                           onClick={() => setImageUrls((prev) => prev.filter((_, i) => i !== idx))}
                         />
                       </div>
@@ -1950,13 +1955,13 @@ export default function AgendaTimeline({
               </div>
 
               <div className="flex flex-column gap-2">
-                <label className="text-sm font-bold text-gray-300">Details:</label>
+                <label className="text-sm font-bold text-gray-300">{t('timeline.dialog.details')}</label>
                 <MDXEditor
                   key={`${editorKey}-${editorI18n.language}`}
                   ref={editorRef}
                   markdown={description}
                   onChange={(newMarkdown) => setDescription(newMarkdown)}
-                  placeholder="Details eingeben..."
+                  placeholder={t('timeline.dialog.detailsPlaceholder')}
                   plugins={EDITOR_PLUGINS}
                   translation={editorTranslation}
                 />
@@ -1967,11 +1972,11 @@ export default function AgendaTimeline({
                 <div className="flex align-items-center justify-content-between flex-wrap gap-2">
                   <label className="text-sm font-bold text-gray-300 flex align-items-center gap-2">
                     <i className="pi pi-chart-bar text-yellow-500 text-base" />
-                    <span>Abstimmung / Umfrage zu diesem Punkt:</span>
+                    <span>{t('timeline.dialog.pollHeading')}</span>
                   </label>
                   <Button
                     icon={enablePoll ? 'pi pi-check-square' : 'pi pi-plus'}
-                    label={enablePoll ? 'Abstimmung entfernen' : 'Abstimmung hinzufügen'}
+                    label={enablePoll ? t('timeline.dialog.removePoll') : t('timeline.dialog.addPoll')}
                     type="button"
                     className={enablePoll ? 'p-button-danger p-button-text p-0 text-xs font-bold' : 'comic-button-secondary p-button-xs py-1 px-2 text-xs font-bold'}
                     onClick={() => {
@@ -1980,7 +1985,7 @@ export default function AgendaTimeline({
                       } else {
                         setEnablePoll(true);
                         if (pollOptions.length < 2) {
-                          setPollOptions(['Option 1', 'Option 2']);
+                          setPollOptions([t('timeline.dialog.optionDefault', { n: 1 }), t('timeline.dialog.optionDefault', { n: 2 })]);
                         }
                       }
                     }}
@@ -1991,10 +1996,10 @@ export default function AgendaTimeline({
                   <div className="bg-gray-800 p-3 border-round-xl border-1 border-gray-700 flex flex-column gap-3 mt-1">
                     <div>
                       <label className="text-xs font-bold text-gray-400 block mb-1">
-                        Optionale Frage (falls Titel nicht die Frage ist):
+                        {t('timeline.dialog.pollQuestionLabel')}
                       </label>
                       <InputText
-                        placeholder={title || 'z. B. Wo wollen wir essen?'}
+                        placeholder={title || t('timeline.dialog.pollQuestionPlaceholder')}
                         value={pollQuestion}
                         onChange={(e) => setPollQuestion(e.target.value)}
                         className="comic-input text-white text-sm w-full py-2 px-3"
@@ -2002,12 +2007,12 @@ export default function AgendaTimeline({
                     </div>
 
                     <div className="flex flex-column gap-2">
-                      <label className="text-xs font-bold text-gray-400 block">Antwort-Optionen:</label>
+                      <label className="text-xs font-bold text-gray-400 block">{t('timeline.dialog.pollOptionsLabel')}</label>
                       {pollOptions.map((optText, idx) => (
                         <div key={idx} className="flex align-items-center gap-2">
                           <span className="text-xs font-bold text-yellow-500 w-1rem text-center">{idx + 1}.</span>
                           <InputText
-                            placeholder={`Option ${idx + 1}`}
+                            placeholder={t('timeline.dialog.optionDefault', { n: idx + 1 })}
                             value={optText}
                             onChange={(e) => {
                               const newOpts = [...pollOptions];
@@ -2033,10 +2038,10 @@ export default function AgendaTimeline({
 
                       <Button
                         icon="pi pi-plus"
-                        label="Option hinzufügen"
+                        label={t('timeline.dialog.addOption')}
                         type="button"
                         className="comic-button-secondary p-button-xs align-self-start mt-1 text-xs font-bold"
-                        onClick={() => setPollOptions([...pollOptions, `Option ${pollOptions.length + 1}`])}
+                        onClick={() => setPollOptions([...pollOptions, t('timeline.dialog.optionDefault', { n: pollOptions.length + 1 })])}
                       />
                     </div>
 
@@ -2051,7 +2056,7 @@ export default function AgendaTimeline({
                         onClick={(e) => e.stopPropagation()}
                       />
                       <label htmlFor="pollAllowMultiple" className="text-xs text-gray-300 cursor-pointer font-bold select-none">
-                        Mehrfachauswahl erlauben
+                        {t('timeline.dialog.allowMultiple')}
                       </label>
                     </div>
                   </div>
@@ -2063,7 +2068,7 @@ export default function AgendaTimeline({
           <div className="flex gap-2 mt-3">
             {editingIndex !== null && (
               <Button
-                label="Löschen"
+                label={t('timeline.dialog.delete')}
                 icon="pi pi-trash"
                 disabled={isSaving}
                 onClick={async () => {
@@ -2074,7 +2079,7 @@ export default function AgendaTimeline({
               />
             )}
             <Button
-              label="Speichern"
+              label={t('timeline.dialog.save')}
               icon="pi pi-check"
               loading={isSaving}
               onClick={saveItem}
@@ -2092,7 +2097,7 @@ export default function AgendaTimeline({
         header={
           <div className="flex align-items-center gap-2">
             <i className="pi pi-image text-yellow-400 text-xl" />
-            <span>Bildansicht</span>
+            <span>{t('timeline.lightbox.title')}</span>
           </div>
         }
         style={{ width: '90vw', maxWidth: '1200px' }}
@@ -2102,7 +2107,7 @@ export default function AgendaTimeline({
       >
         {selectedPreviewImage && (
           <div className="flex justify-content-center p-2">
-            <img src={selectedPreviewImage} alt="Vorschau" className="w-full h-full object-contain max-h-80vh border-round-lg" />
+            <img src={selectedPreviewImage} alt={t('timeline.lightbox.alt')} className="w-full h-full object-contain max-h-80vh border-round-lg" />
           </div>
         )}
       </Dialog>

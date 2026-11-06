@@ -46,3 +46,11 @@ Fehlerantworten bekommen ein zusätzliches Feld `code` (z. B. `RATE_LIMITED`, `A
 ## Migration Plan
 
 Reine Frontend-/Backend-Auslieferung ohne Datenmigration. Die API-Erweiterung um `code` ist abwärtskompatibel, daher kann das Backend vor dem Frontend ausgerollt werden. Rollback durch Zurücksetzen der Commits.
+
+## Deliberate exceptions (found in the final sweep)
+
+- **Stored audit entries:** Audit log entries are written as German text (frontend and backend) and stored with the agenda. Known actions are translated when shown (`AuditLogModal`, `timeline.audit.actions.*`); the free-text details stay as stored, since they mix in user content (item titles, names) and older entries exist.
+- **Stored fallbacks:** Fallback names sent to the server (`'Unbekannt'`, `'Teilnehmer'`, `'Benutzer'`, `'System'`) remain German stored data.
+- **Session notes:** Quick notes from the live session are stored with the fixed prefix `Sitzungsnotiz / Beschluss:` (`utils/sessionNote.ts`); the item list shows the prefix translated, the presentation strips it.
+- **New agenda defaults:** The default title and creator name of a newly created agenda are written in the creator's UI language (they are editable user content afterwards).
+- **PrimeReact German locale** (`i18n/primeLocale.ts`) and code comments contain German by nature.

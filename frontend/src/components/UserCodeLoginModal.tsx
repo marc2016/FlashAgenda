@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
+import { useTranslation } from 'react-i18next';
 import { isPasskeySupported, loginWithPasskey, describePasskeyError } from '../services/passkeyService';
+import { apiErrorText } from '../i18n/apiError';
 
 interface Props {
   visible: boolean;
@@ -11,6 +13,7 @@ interface Props {
 }
 
 export default function UserCodeLoginModal({ visible, onHide, onLoginSuccess }: Props) {
+  const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -32,7 +35,7 @@ export default function UserCodeLoginModal({ visible, onHide, onLoginSuccess }: 
     if (e) e.preventDefault();
     const cleanCode = code.trim();
     if (!cleanCode) {
-      setErrorMsg('Bitte gib deinen 4-stelligen Code ein.');
+      setErrorMsg(t('profile.codeLogin.errors.empty'));
       return;
     }
 
@@ -48,7 +51,7 @@ export default function UserCodeLoginModal({ visible, onHide, onLoginSuccess }: 
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Ungültiger Code oder kein Benutzer gefunden.');
+        throw new Error(apiErrorText(data, t('profile.codeLogin.errors.invalid')));
       }
 
       const data = await res.json();
@@ -57,10 +60,10 @@ export default function UserCodeLoginModal({ visible, onHide, onLoginSuccess }: 
         onLoginSuccess(data.user);
         handleClose();
       } else {
-        throw new Error('Keine Benutzerdaten empfangen.');
+        throw new Error(t('profile.codeLogin.errors.noUser'));
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Anmeldung fehlgeschlagen.');
+      setErrorMsg(err.message || t('profile.codeLogin.errors.failed'));
     } finally {
       setLoading(false);
     }
@@ -88,7 +91,7 @@ export default function UserCodeLoginModal({ visible, onHide, onLoginSuccess }: 
       header={
         <div className="flex align-items-center gap-2">
           <i className="pi pi-key text-yellow-400 text-xl" />
-          <span>Mit Einmal-Code anmelden</span>
+          <span>{t('profile.codeLogin.title')}</span>
         </div>
       }
       style={{ width: '90vw', maxWidth: '380px' }}
@@ -97,7 +100,7 @@ export default function UserCodeLoginModal({ visible, onHide, onLoginSuccess }: 
     >
       <form onSubmit={handleLogin} className="flex flex-column gap-3 pt-2">
         <p className="text-sm text-gray-300 m-0 text-center">
-          Gib deinen Sicherheitscode ein.
+          {t('profile.codeLogin.intro')}
         </p>
 
         {errorMsg && (
@@ -109,13 +112,13 @@ export default function UserCodeLoginModal({ visible, onHide, onLoginSuccess }: 
 
         <div className="flex flex-column gap-1">
           <label htmlFor="login-code-input" className="text-xs font-bold uppercase tracking-wider text-yellow-400 text-center">
-            Sicherheitscode *
+            {t('profile.codeLogin.codeLabel')}
           </label>
           <InputText
             id="login-code-input"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="z. B. 1234"
+            placeholder={t('profile.codeLogin.codePlaceholder')}
             maxLength={8}
             autoFocus
             className="p-inputtext-lg font-mono text-center text-2xl font-bold tracking-widest bg-black-alpha-40 text-white border-yellow-400"
@@ -126,7 +129,7 @@ export default function UserCodeLoginModal({ visible, onHide, onLoginSuccess }: 
           <Button
             type="submit"
             id="submit-code-login-btn"
-            label="ANMELDEN"
+            label={t('profile.codeLogin.submit')}
             icon="pi pi-check font-bold"
             loading={loading}
             disabled={!code.trim()}
@@ -138,12 +141,12 @@ export default function UserCodeLoginModal({ visible, onHide, onLoginSuccess }: 
           <>
             <div className="flex align-items-center my-1">
               <div className="flex-grow-1 border-top-1 border-gray-600"></div>
-              <span className="mx-3 text-gray-400 text-xs">oder</span>
+              <span className="mx-3 text-gray-400 text-xs">{t('profile.codeLogin.or')}</span>
               <div className="flex-grow-1 border-top-1 border-gray-600"></div>
             </div>
             <Button
               type="button"
-              label="MIT PASSKEY ANMELDEN"
+              label={t('profile.codeLogin.passkeyLogin')}
               icon="pi pi-shield font-bold"
               data-testid="passkey-login"
               loading={passkeyBusy}

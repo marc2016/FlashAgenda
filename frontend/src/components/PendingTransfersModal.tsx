@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { Checkbox } from 'primereact/checkbox';
+import { useTranslation } from 'react-i18next';
 import { PersonChip, getAttendeeColor } from './PersonChip';
 
 export interface IItemTransfer {
@@ -48,6 +49,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [processingBatch, setProcessingBatch] = useState(false);
+  const { t } = useTranslation();
 
   const lastItemsRef = useRef<PendingItem[]>(items);
   if (items && items.length > 0) {
@@ -154,7 +156,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
   };
 
   const getSenderData = (item: PendingItem) => {
-    const senderName = item.transferredTo?.fromUserName || item.author || item.createdBy || 'Jemand';
+    const senderName = item.transferredTo?.fromUserName || item.author || item.createdBy || t('timeline.pending.someone');
     const senderId = item.transferredTo?.fromUserId || item.createdBy;
     const { attendee, color } = getAttendeeColor(attendees, senderId || senderName);
     return { senderName, attendee, chipColor: color };
@@ -169,7 +171,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
       header={
         <div className="flex align-items-center gap-2">
           <i className="pi pi-send text-yellow-400 text-xl font-bold" />
-          <span className="font-bold text-white text-lg">Übertragene Agendapunkte</span>
+          <span className="font-bold text-white text-lg">{t('timeline.pending.title')}</span>
         </div>
       }
       style={{ width: '95vw', maxWidth: '650px' }}
@@ -179,7 +181,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
     >
       <div className="flex flex-column gap-3 pt-2">
         <p className="text-gray-300 text-sm m-0">
-          Folgende Agendapunkte wurden dir übertragen. Du kannst diese einzeln oder gesammelt bestätigen oder ablehnen:
+          {t('timeline.pending.intro')}
         </p>
 
         {/* Global batch toolbar if multiple items */}
@@ -192,7 +194,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
                 checked={selectedIds.length === items.length && items.length > 0}
               />
               <label htmlFor="selectAllTransfers" className="text-xs text-gray-300 cursor-pointer font-bold select-none">
-                {selectedIds.length === items.length ? 'Alle abwählen' : 'Alle auswählen'} ({selectedIds.length}/{items.length})
+                {selectedIds.length === items.length ? t('timeline.pending.deselectAll') : t('timeline.pending.selectAll')} ({selectedIds.length}/{items.length})
               </label>
             </div>
 
@@ -200,7 +202,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
               {selectedIds.length > 0 && selectedIds.length < renderItems.length ? (
                 <>
                   <Button
-                    label={`Ausgewählte annehmen (${selectedIds.length})`}
+                    label={t('timeline.pending.acceptSelected', { n: selectedIds.length })}
                     icon="pi pi-check"
                     className="comic-button-success p-button-sm py-1 px-2 text-xs font-bold"
                     style={{ backgroundColor: '#16a34a', borderColor: '#000000', color: '#ffffff' }}
@@ -208,7 +210,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
                     loading={processingBatch}
                   />
                   <Button
-                    label={`Ausgewählte ablehnen (${selectedIds.length})`}
+                    label={t('timeline.pending.rejectSelected', { n: selectedIds.length })}
                     icon="pi pi-times"
                     className="comic-button-danger p-button-sm py-1 px-2 text-xs font-bold"
                     style={{ backgroundColor: '#dc2626', borderColor: '#000000', color: '#ffffff' }}
@@ -219,7 +221,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
               ) : (
                 <>
                   <Button
-                    label="Alle annehmen"
+                    label={t('timeline.pending.acceptAll')}
                     icon="pi pi-check"
                     className="comic-button-success p-button-sm py-1 px-3 text-xs font-bold"
                     style={{ backgroundColor: '#16a34a', borderColor: '#000000', color: '#ffffff' }}
@@ -227,7 +229,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
                     loading={processingBatch}
                   />
                   <Button
-                    label="Alle ablehnen"
+                    label={t('timeline.pending.rejectAll')}
                     icon="pi pi-times"
                     className="comic-button-danger p-button-sm py-1 px-3 text-xs font-bold"
                     style={{ backgroundColor: '#dc2626', borderColor: '#000000', color: '#ffffff' }}
@@ -278,7 +280,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
                     </div>
 
                     <div className="flex align-items-center gap-2 mt-1">
-                      <span className="text-xs text-gray-400">von:</span>
+                      <span className="text-xs text-gray-400">{t('timeline.pending.from')}</span>
                       <PersonChip
                         name={senderName}
                         avatarUrl={attendee?.avatarUrl}
@@ -292,7 +294,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
                 {/* Individual Action Buttons */}
                 <div className="flex align-items-center gap-2 self-end sm:self-center flex-shrink-0">
                   <Button
-                    label="Bestätigen"
+                    label={t('timeline.pending.accept')}
                     icon="pi pi-check"
                     className="comic-button-success p-button-sm text-xs py-2 px-3 font-bold flex align-items-center gap-1"
                     style={{
@@ -306,7 +308,7 @@ export const PendingTransfersModal: React.FC<PendingTransfersModalProps> = ({
                     data-testid={`accept-transfer-${id}`}
                   />
                   <Button
-                    label="Ablehnen"
+                    label={t('timeline.pending.reject')}
                     icon="pi pi-times"
                     className="comic-button-danger p-button-sm text-xs py-2 px-3 font-bold flex align-items-center gap-1"
                     style={{

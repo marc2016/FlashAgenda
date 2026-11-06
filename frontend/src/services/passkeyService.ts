@@ -1,5 +1,6 @@
 import { startRegistration, startAuthentication, browserSupportsWebAuthn, WebAuthnError } from '@simplewebauthn/browser';
 import { getTotpCode } from './totpService';
+import i18n from '../i18n';
 
 /**
  * Passkeys (WebAuthn) as a third proof of identity next to the fixed code and TOTP.
@@ -36,13 +37,8 @@ interface OwnUser {
   secretGuid?: string;
 }
 
-export const PASSKEY_MESSAGES: Record<PasskeyErrorKind, string> = {
-  cancelled: 'Passkey-Anmeldung abgebrochen.',
-  unsupported: 'Dein Browser unterstützt keine Passkeys.',
-  locked: 'Zu viele Versuche. Bitte versuche es in 15 Minuten erneut.',
-  config: 'Passkeys sind auf dieser Domain nicht eingerichtet.',
-  failed: 'Das hat mit dem Passkey nicht geklappt. Du kannst weiterhin deinen Code nutzen.'
-};
+/** User-facing text for a passkey error, in the current UI language. */
+export const passkeyMessage = (kind: PasskeyErrorKind): string => i18n.t(`profile.passkeyErrors.${kind}`);
 
 export function isPasskeySupported(): boolean {
   try {
@@ -64,16 +60,16 @@ export function ownProofCode(user: OwnUser | null | undefined): string {
 export function suggestPasskeyLabel(ua: string = typeof navigator !== 'undefined' ? navigator.userAgent : ''): string {
   if (/iPhone/i.test(ua)) return 'iPhone';
   if (/iPad/i.test(ua)) return 'iPad';
-  if (/Android/i.test(ua)) return 'Android-Gerät';
-  if (/Windows/i.test(ua)) return 'Windows-PC';
+  if (/Android/i.test(ua)) return i18n.t('profile.deviceLabels.android');
+  if (/Windows/i.test(ua)) return i18n.t('profile.deviceLabels.windows');
   if (/Macintosh/i.test(ua)) return 'Mac';
-  if (/Linux/i.test(ua)) return 'Linux-PC';
-  return 'Gerät';
+  if (/Linux/i.test(ua)) return i18n.t('profile.deviceLabels.linux');
+  return i18n.t('profile.deviceLabels.generic');
 }
 
 export function describePasskeyError(err: unknown): string {
-  if (err instanceof PasskeyError) return PASSKEY_MESSAGES[err.kind];
-  return PASSKEY_MESSAGES[classifyBrowserError(err)];
+  if (err instanceof PasskeyError) return passkeyMessage(err.kind);
+  return passkeyMessage(classifyBrowserError(err));
 }
 
 function classifyBrowserError(err: unknown): PasskeyErrorKind {

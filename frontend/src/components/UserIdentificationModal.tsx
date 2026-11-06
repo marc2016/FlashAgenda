@@ -3,6 +3,7 @@ import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { v4 as uuidv4 } from 'uuid';
+import { Trans, useTranslation } from 'react-i18next';
 import { isPasskeySupported, loginWithPasskey, describePasskeyError } from '../services/passkeyService';
 
 interface Attendee {
@@ -48,13 +49,8 @@ async function postIdentity(agendaId: string, attendeeId: string, action: 'verif
 
 const attendeeKey = (a: Attendee) => (a.id || a._id || '') as string;
 
-const CODE_ERRORS: Record<string, string> = {
-  wrong: 'Falscher Sicherheitscode! Bitte prüfe den Code auf dem Erstgerät.',
-  locked: 'Zu viele Versuche. Bitte versuche es in 15 Minuten erneut.',
-  failed: 'Das hat nicht geklappt. Bitte prüfe deine Verbindung und versuche es erneut.'
-};
-
 export default function UserIdentificationModal({ agendaId, attendees, currentUser, onIdentified, onAddAttendee, isOpen, onClose }: Props) {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const [newName, setNewName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -299,7 +295,7 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
         header={
           <div className="flex align-items-center gap-2">
             <i className="pi pi-user text-yellow-400 text-xl" />
-            <span>Wer bist du?</span>
+            <span>{t('profile.identification.title')}</span>
           </div>
         } 
         visible={visible || !currentUser} 
@@ -318,7 +314,7 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
         {passkeysAvailable && (
           <div className="flex flex-column gap-2">
             <Button
-              label="Mit Passkey anmelden"
+              label={t('profile.identification.passkeyLogin')}
               icon="pi pi-shield"
               data-testid="passkey-login"
               className="comic-button font-bold bg-yellow-400 text-black border-black border-2 w-full"
@@ -339,7 +335,7 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
           <div className="bg-yellow-500-alpha-20 border-2 border-yellow-400 border-round p-3 flex flex-column gap-2 text-center shadow-3 relative overflow-hidden mb-2">
             <div className="text-xs font-bold uppercase tracking-wider text-yellow-400 flex align-items-center justify-content-center gap-1">
               <i className="pi pi-star-fill text-xs" />
-              <span>Bestehende Identität</span>
+              <span>{t('profile.identification.existingIdentity')}</span>
             </div>
             <div className="flex align-items-center justify-content-center gap-3 my-1">
               {rememberedUser.avatarUrl ? (
@@ -369,7 +365,7 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
               </div>
             </div>
             <Button
-              label={`Als "${rememberedUser.name}" beitreten`}
+              label={t('profile.identification.joinAs', { name: rememberedUser.name })}
               icon="pi pi-bolt"
               className="p-button-warning comic-button font-bold text-base mt-1"
               loading={loading}
@@ -380,7 +376,7 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
 
         {attendees.length > 0 && (
           <>
-            <p className="m-0 text-gray-300">Wähle deinen Namen aus der Liste:</p>
+            <p className="m-0 text-gray-300">{t('profile.identification.pickName')}</p>
             <div className="flex flex-wrap gap-2">
               {attendees.map(att => (
                 <Button 
@@ -394,16 +390,16 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
             </div>
             <div className="flex align-items-center my-3">
               <div className="flex-grow-1 border-top-1 border-gray-600"></div>
-              <span className="mx-3 text-gray-400">oder</span>
+              <span className="mx-3 text-gray-400">{t('profile.identification.or')}</span>
               <div className="flex-grow-1 border-top-1 border-gray-600"></div>
             </div>
           </>
         )}
         
-        <p className="m-0 text-gray-300">Trage dich neu ein:</p>
+        <p className="m-0 text-gray-300">{t('profile.identification.registerNew')}</p>
         <div className="p-inputgroup">
           <InputText 
-            placeholder="Dein Name" 
+            placeholder={t('profile.identification.namePlaceholder')}
             value={newName} 
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleCreateNew()}
@@ -420,7 +416,7 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
 
         <div className="pt-2 border-top-1 border-gray-700 mt-2">
           <Button 
-            label="Abbrechen" 
+            label={t('profile.identification.cancel')}
             icon="pi pi-times" 
             className="p-button-outlined p-button-secondary w-full" 
             onClick={handleClose} 
@@ -435,7 +431,7 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
         header={
           <div className="flex align-items-center gap-2">
             <i className="pi pi-key text-yellow-400 text-xl" />
-            <span>Sicherheitscode bestätigen</span>
+            <span>{t('profile.identification.codeTitle')}</span>
           </div>
         }
         visible={!!verifyingAttendee}
@@ -454,7 +450,11 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
       >
         <div className="flex flex-column gap-3 pt-2">
           <p className="m-0 text-sm text-gray-300">
-            Gib den 4-stelligen Sicherheitscode für <strong>{verifyingAttendee.name}</strong> ein. Du findest diesen auf dem Erstgerät unten links auf deiner Personenkarte:
+            <Trans
+              i18nKey="profile.identification.codeIntro"
+              values={{ name: verifyingAttendee.name }}
+              components={{ b: <strong /> }}
+            />
           </p>
           <div className="p-inputgroup">
             <span className="p-inputgroup-addon bg-gray-700 border-gray-600">
@@ -462,7 +462,7 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
             </span>
             <InputText
               type={showCode ? 'text' : 'password'}
-              placeholder="4-stelliger Code"
+              placeholder={t('profile.identification.codePlaceholder')}
               value={enteredCode}
               onChange={(e) => {
                 setEnteredCode(e.target.value);
@@ -477,7 +477,7 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
               type="button"
               className="p-inputgroup-addon bg-gray-700 border-gray-600 text-gray-300 hover:text-white cursor-pointer"
               onClick={() => setShowCode(!showCode)}
-              title={showCode ? 'Code verbergen' : 'Code anzeigen'}
+              title={showCode ? t('profile.identification.hideCode') : t('profile.identification.showCode')}
             >
               <i className={`pi ${showCode ? 'pi-eye-slash' : 'pi-eye'}`} />
             </button>
@@ -485,12 +485,12 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
           {codeError && (
             <p className="m-0 text-xs text-red-400 font-bold flex align-items-center justify-content-center gap-1">
               <i className="pi pi-exclamation-circle" />
-              <span data-testid="code-error">{CODE_ERRORS[codeError]}</span>
+              <span data-testid="code-error">{t(`profile.identification.codeErrors.${codeError}`)}</span>
             </p>
           )}
           <div className="flex gap-2">
             <Button
-              label="Abbrechen"
+              label={t('profile.identification.cancel')}
               className="p-button-outlined p-button-secondary flex-1"
               onClick={() => {
                 setVerifyingAttendee(null);
@@ -499,7 +499,7 @@ export default function UserIdentificationModal({ agendaId, attendees, currentUs
               }}
             />
             <Button
-              label="Bestätigen"
+              label={t('profile.identification.confirm')}
               icon="pi pi-check"
               className="p-button-warning flex-1"
               disabled={!enteredCode.trim()}

@@ -325,7 +325,7 @@ router.get('/user-agendas', async (req: Request, res: Response): Promise<void> =
     res.json(candidateAgendas.map(toAgendaSummary));
   } catch (error) {
     console.error('Error GET /user-agendas:', error);
-    res.status(500).json({ message: 'Failed to fetch user agendas' });
+    res.status(500).json({ code: 'USER_AGENDAS_LOAD_FAILED', message: 'Failed to fetch user agendas' });
   }
 });
 
@@ -337,7 +337,7 @@ const loginByCodeLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: 'Zu viele Versuche. Bitte versuche es in 15 Minuten erneut.' }
+  message: { code: 'TOO_MANY_ATTEMPTS', message: 'Zu viele Versuche. Bitte versuche es in 15 Minuten erneut.' }
 });
 
 router.post('/login-by-code', loginByCodeLimiter, async (req: Request, res: Response): Promise<void> => {
@@ -346,7 +346,7 @@ router.post('/login-by-code', loginByCodeLimiter, async (req: Request, res: Resp
     const cleanCode = (code || '').toString().trim();
 
     if (!cleanCode) {
-      res.status(400).json({ message: 'Code ist erforderlich' });
+      res.status(400).json({ code: 'CODE_REQUIRED', message: 'Code ist erforderlich' });
       return;
     }
 
@@ -404,7 +404,7 @@ router.post('/login-by-code', loginByCodeLimiter, async (req: Request, res: Resp
     }
 
     if (!matchedUser) {
-      res.status(404).json({ message: 'Ungültiger Code oder kein passender Benutzer gefunden.' });
+      res.status(404).json({ code: 'CODE_LOGIN_NO_MATCH', message: 'Ungültiger Code oder kein passender Benutzer gefunden.' });
       return;
     }
 
@@ -422,7 +422,7 @@ router.post('/login-by-code', loginByCodeLimiter, async (req: Request, res: Resp
     res.json({ success: true, user: userObj });
   } catch (error) {
     console.error('Error POST /login-by-code:', error);
-    res.status(500).json({ message: 'Serverfehler beim Login mit Code' });
+    res.status(500).json({ code: 'CODE_LOGIN_FAILED', message: 'Serverfehler beim Login mit Code' });
   }
 });
 
@@ -475,7 +475,7 @@ router.get('/user-stats', async (req: Request, res: Response): Promise<void> => 
     res.json({ agendasCount, totalItemsContributed });
   } catch (error) {
     console.error('Error GET /user-stats:', error);
-    res.status(500).json({ message: 'Failed to fetch user stats' });
+    res.status(500).json({ code: 'USER_STATS_LOAD_FAILED', message: 'Failed to fetch user stats' });
   }
 });
 
@@ -533,7 +533,7 @@ router.get('/user-achievements', async (req: Request, res: Response): Promise<vo
     res.json(result);
   } catch (error) {
     console.error('Error GET /user-achievements:', error);
-    res.status(500).json({ message: 'Failed to evaluate user achievements' });
+    res.status(500).json({ code: 'USER_ACHIEVEMENTS_FAILED', message: 'Failed to evaluate user achievements' });
   }
 });
 
@@ -542,7 +542,7 @@ router.put('/user-profile', async (req: Request, res: Response): Promise<void> =
   try {
     const { userId, oldName, name, email, avatarUrl, cardColor, pinnedAchievements } = req.body;
     if (!userId && !oldName) {
-      res.status(400).json({ message: 'User ID or oldName is required' });
+      res.status(400).json({ code: 'USER_ID_REQUIRED', message: 'User ID or oldName is required' });
       return;
     }
 
@@ -592,10 +592,10 @@ router.put('/user-profile', async (req: Request, res: Response): Promise<void> =
       }
     }
 
-    res.json({ message: 'User profile updated across agendas' });
+    res.json({ code: 'PROFILE_UPDATED', message: 'User profile updated across agendas' });
   } catch (error) {
     console.error('Error PUT /user-profile:', error);
-    res.status(500).json({ message: 'Failed to update user profile' });
+    res.status(500).json({ code: 'PROFILE_UPDATE_FAILED', message: 'Failed to update user profile' });
   }
 });
 
@@ -604,12 +604,12 @@ router.get('/:id', async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      res.status(400).json({ message: 'Invalid agenda ID format' });
+      res.status(400).json({ code: 'INVALID_AGENDA_ID', message: 'Invalid agenda ID format' });
       return;
     }
     const agenda = await Agenda.findById(id);
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
     // Legacy data: registered people without secrets get server-generated ones (saved once)
@@ -623,7 +623,7 @@ router.get('/:id', async (req: Request, res: Response): Promise<void> => {
     res.json(agenda);
   } catch (error) {
     console.error('Error GET /:id:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ code: 'SERVER_ERROR', message: 'Server error' });
   }
 });
 
@@ -632,12 +632,12 @@ router.get('/:id/audits', async (req: Request, res: Response): Promise<void> => 
   try {
     const id = req.params.id as string;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      res.status(400).json({ message: 'Invalid agenda ID format' });
+      res.status(400).json({ code: 'INVALID_AGENDA_ID', message: 'Invalid agenda ID format' });
       return;
     }
     const agenda = await Agenda.findById(id).select('auditLogs');
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
     const logs = (agenda.auditLogs || []).sort(
@@ -646,7 +646,7 @@ router.get('/:id/audits', async (req: Request, res: Response): Promise<void> => 
     res.json(logs);
   } catch (error) {
     console.error('Error GET /:id/audits:', error);
-    res.status(500).json({ message: 'Failed to fetch audit logs' });
+    res.status(500).json({ code: 'AUDIT_LOG_LOAD_FAILED', message: 'Failed to fetch audit logs' });
   }
 });
 
@@ -655,13 +655,13 @@ router.get('/:id/achievements', async (req: Request, res: Response): Promise<voi
   try {
     const id = req.params.id as string;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      res.status(400).json({ message: 'Invalid agenda ID format' });
+      res.status(400).json({ code: 'INVALID_AGENDA_ID', message: 'Invalid agenda ID format' });
       return;
     }
 
     const agenda = await Agenda.findById(id);
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
 
@@ -672,7 +672,7 @@ router.get('/:id/achievements', async (req: Request, res: Response): Promise<voi
     res.json(result);
   } catch (error) {
     console.error('Error GET /:id/achievements:', error);
-    res.status(500).json({ message: 'Failed to evaluate agenda achievements' });
+    res.status(500).json({ code: 'AGENDA_ACHIEVEMENTS_FAILED', message: 'Failed to evaluate agenda achievements' });
   }
 });
 
@@ -701,7 +701,7 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
     res.status(201).json(savedAgenda);
   } catch (error) {
     console.error('Error POST /:', error);
-    res.status(500).json({ message: 'Failed to create agenda' });
+    res.status(500).json({ code: 'AGENDA_CREATE_FAILED', message: 'Failed to create agenda' });
   }
 });
 
@@ -712,23 +712,23 @@ router.put('/:id/archive', async (req: Request, res: Response): Promise<void> =>
   try {
     const id = req.params.id as string;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      res.status(400).json({ message: 'Invalid agenda ID format' });
+      res.status(400).json({ code: 'INVALID_AGENDA_ID', message: 'Invalid agenda ID format' });
       return;
     }
     const { archived, userId, userName } = req.body || {};
     if (typeof archived !== 'boolean') {
-      res.status(400).json({ message: '"archived" muss true oder false sein.' });
+      res.status(400).json({ code: 'ARCHIVED_FLAG_INVALID', message: '"archived" muss true oder false sein.' });
       return;
     }
 
     const agenda = await Agenda.findById(id);
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
 
     if (!canManageAgenda(agenda, userId, userName)) {
-      res.status(403).json({ message: 'Nur der Ersteller kann die Agenda archivieren oder wiederherstellen.' });
+      res.status(403).json({ code: 'ARCHIVE_CREATOR_ONLY', message: 'Nur der Ersteller kann die Agenda archivieren oder wiederherstellen.' });
       return;
     }
 
@@ -747,7 +747,7 @@ router.put('/:id/archive', async (req: Request, res: Response): Promise<void> =>
     res.json(toAgendaSummary(agenda));
   } catch (err) {
     console.error('Failed to change archive status:', err);
-    res.status(500).json({ message: 'Fehler beim Ändern des Archiv-Status' });
+    res.status(500).json({ code: 'ARCHIVE_UPDATE_FAILED', message: 'Fehler beim Ändern des Archiv-Status' });
   }
 });
 
@@ -755,18 +755,18 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      res.status(400).json({ message: 'Invalid agenda ID format' });
+      res.status(400).json({ code: 'INVALID_AGENDA_ID', message: 'Invalid agenda ID format' });
       return;
     }
 
     const existingAgenda = await Agenda.findById(id);
     if (!existingAgenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
 
     if (existingAgenda.isArchived) {
-      res.status(403).json({ message: 'Diese Agenda ist archiviert und kann nicht mehr geändert werden.' });
+      res.status(403).json({ code: 'AGENDA_ARCHIVED_READ_ONLY', message: 'Diese Agenda ist archiviert und kann nicht mehr geändert werden.' });
       return;
     }
 
@@ -777,7 +777,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
       req.body.includeStandardItems !== undefined;
     if (isClosingSettingUpdate && existingAgenda.createdBy) {
       if (!canManageAgenda(existingAgenda, req.body.userId, req.body.userName)) {
-        res.status(403).json({ message: 'Nur der Ersteller kann die Agenda schließen/öffnen oder die Einstellungen dafür ändern.' });
+        res.status(403).json({ code: 'CLOSE_SETTINGS_CREATOR_ONLY', message: 'Nur der Ersteller kann die Agenda schließen/öffnen oder die Einstellungen dafür ändern.' });
         return;
       }
     }
@@ -791,7 +791,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
     if (req.body.items && Array.isArray(req.body.items)) {
       const hasNewItem = req.body.items.some((item: any) => !item._id);
       if (hasNewItem && isAgendaClosed(existingAgenda)) {
-        res.status(403).json({ message: 'Agenda ist bereits geschlossen für neue Punkte' });
+        res.status(403).json({ code: 'AGENDA_CLOSED_FOR_ITEMS', message: 'Agenda ist bereits geschlossen für neue Punkte' });
         return;
       }
 
@@ -830,7 +830,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
               (requestingUserName && deletedItem.createdBy && deletedItem.createdBy.trim().toLowerCase() === requestingUserName));
 
           if (!isAuthorized) {
-            res.status(403).json({ message: 'Nur der aktuelle Besitzer kann diesen Agendapunkt löschen.' });
+            res.status(403).json({ code: 'ITEM_DELETE_NOT_OWNER', message: 'Nur der aktuelle Besitzer kann diesen Agendapunkt löschen.' });
             return;
           }
         }
@@ -934,18 +934,18 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
     if (existingAgenda.liveMeetingActive && !isEndingMeeting) {
       if ((req.body.sortMode !== undefined && req.body.sortMode !== existingAgenda.sortMode) ||
           (req.body.sortOrder !== undefined && req.body.sortOrder !== existingAgenda.sortOrder)) {
-        res.status(400).json({ message: 'Sortierung ist während einer laufenden Sitzung gesperrt.' });
+        res.status(400).json({ code: 'SORTING_LOCKED_DURING_SESSION', message: 'Sortierung ist während einer laufenden Sitzung gesperrt.' });
         return;
       }
       if (standardItemsChanged) {
-        res.status(400).json({ message: 'Standardpunkte können während einer laufenden Sitzung nicht geändert werden.' });
+        res.status(400).json({ code: 'STANDARD_ITEMS_LOCKED_DURING_SESSION', message: 'Standardpunkte können während einer laufenden Sitzung nicht geändert werden.' });
         return;
       }
     }
 
     // Once a meeting is marked 'completed', it cannot be restarted or reverted
     if (existingAgenda.liveMeetingStatus === 'completed' && req.body.liveMeetingStatus && req.body.liveMeetingStatus !== 'completed') {
-      res.status(400).json({ message: 'Eine bereits abgeschlossene Sitzung kann nicht erneut gestartet oder fortgesetzt werden.' });
+      res.status(400).json({ code: 'SESSION_ALREADY_COMPLETED', message: 'Eine bereits abgeschlossene Sitzung kann nicht erneut gestartet oder fortgesetzt werden.' });
       return;
     }
 
@@ -1007,7 +1007,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
     }
   } catch (error) {
     console.error('Error PUT /:id:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ code: 'SERVER_ERROR', message: 'Server error' });
   }
 });
 
@@ -1017,11 +1017,11 @@ router.post('/:id/attendees', async (req: Request, res: Response): Promise<void>
     const id = req.params.id as string;
     const agenda = await Agenda.findById(id);
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
     if (agenda.isArchived) {
-      res.status(403).json({ message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
+      res.status(403).json({ code: 'AGENDA_ARCHIVED_READ_ONLY', message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
       return;
     }
     const name = (req.body?.name || 'Unbekannt').trim();
@@ -1086,7 +1086,7 @@ router.post('/:id/attendees', async (req: Request, res: Response): Promise<void>
     res.status(201).json(savedAgenda);
   } catch (error) {
     console.error('Error adding attendee:', error);
-    res.status(500).json({ message: 'Failed to add attendee' });
+    res.status(500).json({ code: 'ATTENDEE_ADD_FAILED', message: 'Failed to add attendee' });
   }
 });
 
@@ -1097,25 +1097,25 @@ router.post('/:id/attendees/:attendeeId/verify', async (req: Request, res: Respo
     const id = req.params.id as string;
     const agenda = mongoose.Types.ObjectId.isValid(id) ? await Agenda.findById(id) : null;
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
     const attendee = findAttendeeByParam(agenda, req.params.attendeeId as string);
     if (!attendee) {
-      res.status(404).json({ message: 'Person nicht gefunden' });
+      res.status(404).json({ code: 'PERSON_NOT_FOUND', message: 'Person nicht gefunden' });
       return;
     }
 
     const key = `${id}:${attendee.id || attendee._id?.toString()}`;
     const now = Date.now();
     if (currentFailures(key, now) >= VERIFY_MAX_FAILURES) {
-      res.status(429).json({ message: 'Zu viele Versuche. Bitte versuche es in 15 Minuten erneut.' });
+      res.status(429).json({ code: 'TOO_MANY_ATTEMPTS', message: 'Zu viele Versuche. Bitte versuche es in 15 Minuten erneut.' });
       return;
     }
 
     if (!isCodeValidFor(attendee, req.body?.code)) {
       recordFailure(key, now);
-      res.status(401).json({ message: 'Falscher Code' });
+      res.status(401).json({ code: 'WRONG_CODE', message: 'Falscher Code' });
       return;
     }
 
@@ -1125,7 +1125,7 @@ router.post('/:id/attendees/:attendeeId/verify', async (req: Request, res: Respo
     res.json({ success: true, user: ownUserResponse(attendee) });
   } catch (error) {
     console.error('Error POST /:id/attendees/:attendeeId/verify:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ code: 'SERVER_ERROR', message: 'Server error' });
   }
 });
 
@@ -1135,20 +1135,20 @@ router.post('/:id/attendees/:attendeeId/claim', async (req: Request, res: Respon
     const id = req.params.id as string;
     const agenda = mongoose.Types.ObjectId.isValid(id) ? await Agenda.findById(id) : null;
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
     if (agenda.isArchived) {
-      res.status(403).json({ message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
+      res.status(403).json({ code: 'AGENDA_ARCHIVED_READ_ONLY', message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
       return;
     }
     const attendee = findAttendeeByParam(agenda, req.params.attendeeId as string);
     if (!attendee) {
-      res.status(404).json({ message: 'Person nicht gefunden' });
+      res.status(404).json({ code: 'PERSON_NOT_FOUND', message: 'Person nicht gefunden' });
       return;
     }
     if (attendee.isRegistered) {
-      res.status(409).json({ message: 'Diese Person ist bereits registriert. Bitte gib ihren Code ein.' });
+      res.status(409).json({ code: 'PERSON_ALREADY_REGISTERED', message: 'Diese Person ist bereits registriert. Bitte gib ihren Code ein.' });
       return;
     }
 
@@ -1166,7 +1166,7 @@ router.post('/:id/attendees/:attendeeId/claim', async (req: Request, res: Respon
     res.json({ success: true, user: ownUserResponse(attendee) });
   } catch (error) {
     console.error('Error POST /:id/attendees/:attendeeId/claim:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ code: 'SERVER_ERROR', message: 'Server error' });
   }
 });
 
@@ -1174,7 +1174,7 @@ router.put('/:id/attendees/:attendeeId/ping', async (req: Request, res: Response
   try {
     const agenda = await Agenda.findById(req.params.id);
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
     const targetId = req.params.attendeeId;
@@ -1184,15 +1184,15 @@ router.put('/:id/attendees/:attendeeId/ping', async (req: Request, res: Response
       (a.name && a.name === targetId)
     );
     if (!attendee) {
-      res.status(404).json({ message: 'Attendee not found' });
+      res.status(404).json({ code: 'ATTENDEE_NOT_FOUND', message: 'Attendee not found' });
       return;
     }
     attendee.lastSeen = new Date();
     await agenda.save();
-    res.json({ message: 'lastSeen updated', lastSeen: attendee.lastSeen });
+    res.json({ code: 'LAST_SEEN_UPDATED', message: 'lastSeen updated', lastSeen: attendee.lastSeen });
   } catch (error) {
     console.error('Error updating lastSeen:', error);
-    res.status(500).json({ message: 'Failed to update lastSeen' });
+    res.status(500).json({ code: 'LAST_SEEN_UPDATE_FAILED', message: 'Failed to update lastSeen' });
   }
 });
 
@@ -1203,11 +1203,11 @@ router.delete('/:id/attendees/:attendeeId', async (req: Request, res: Response):
     const attendeeId = req.params.attendeeId as string;
     const agenda = await Agenda.findById(id);
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
     if (agenda.isArchived) {
-      res.status(403).json({ message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
+      res.status(403).json({ code: 'AGENDA_ARCHIVED_READ_ONLY', message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
       return;
     }
 
@@ -1219,7 +1219,7 @@ router.delete('/:id/attendees/:attendeeId', async (req: Request, res: Response):
     );
 
     if (index === -1) {
-      res.status(404).json({ message: 'Teilnehmer nicht gefunden.' });
+      res.status(404).json({ code: 'ATTENDEE_NOT_FOUND', message: 'Teilnehmer nicht gefunden.' });
       return;
     }
 
@@ -1232,7 +1232,7 @@ router.delete('/:id/attendees/:attendeeId', async (req: Request, res: Response):
     res.json(saved);
   } catch (error) {
     console.error('Error deleting attendee:', error);
-    res.status(500).json({ message: 'Failed to delete attendee' });
+    res.status(500).json({ code: 'ATTENDEE_DELETE_FAILED', message: 'Failed to delete attendee' });
   }
 });
 
@@ -1242,23 +1242,23 @@ router.post('/:id/items', async (req: Request, res: Response): Promise<void> => 
     const id = req.params.id as string;
     const agenda = await Agenda.findById(id);
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
 
     if (agenda.isArchived) {
-      res.status(403).json({ message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
+      res.status(403).json({ code: 'AGENDA_ARCHIVED_READ_ONLY', message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
       return;
     }
 
     // Check deadline
     if (isAgendaClosed(agenda)) {
-      res.status(403).json({ message: 'Agenda ist bereits geschlossen für neue Punkte' });
+      res.status(403).json({ code: 'AGENDA_CLOSED_FOR_ITEMS', message: 'Agenda ist bereits geschlossen für neue Punkte' });
       return;
     }
 
     if (req.body?.imageUrl && !isSafeImageUrl(req.body.imageUrl)) {
-      res.status(400).json({ message: 'Ungültiges oder unsicheres Bild-URL-Format' });
+      res.status(400).json({ code: 'INVALID_IMAGE_URL', message: 'Ungültiges oder unsicheres Bild-URL-Format' });
       return;
     }
 
@@ -1281,7 +1281,7 @@ router.post('/:id/items', async (req: Request, res: Response): Promise<void> => 
     broadcastAgendaEvent(id, 'agenda_updated', { agenda: savedAgenda });
     res.status(201).json(savedAgenda);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to add item' });
+    res.status(500).json({ code: 'ITEM_ADD_FAILED', message: 'Failed to add item' });
   }
 });
 
@@ -1291,22 +1291,22 @@ router.put('/:id/items/:itemId', async (req: Request, res: Response): Promise<vo
     const id = req.params.id as string;
     const agenda = await Agenda.findById(id);
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
     if (agenda.isArchived) {
-      res.status(403).json({ message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
+      res.status(403).json({ code: 'AGENDA_ARCHIVED_READ_ONLY', message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
       return;
     }
     const item = agenda.items.find((i: any) => i._id.toString() === req.params.itemId);
     if (!item) {
-      res.status(404).json({ message: 'Item not found' });
+      res.status(404).json({ code: 'ITEM_NOT_FOUND', message: 'Item not found' });
       return;
     }
 
     if (req.body?.imageUrl !== undefined) {
       if (!isSafeImageUrl(req.body.imageUrl)) {
-        res.status(400).json({ message: 'Ungültiges oder unsicheres Bild-URL-Format' });
+        res.status(400).json({ code: 'INVALID_IMAGE_URL', message: 'Ungültiges oder unsicheres Bild-URL-Format' });
         return;
       }
       item.imageUrl = req.body.imageUrl;
@@ -1373,7 +1373,7 @@ router.put('/:id/items/:itemId', async (req: Request, res: Response): Promise<vo
     broadcastAgendaEvent(id, 'agenda_updated', { agenda: savedAgenda });
     res.json(savedAgenda);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to update item' });
+    res.status(500).json({ code: 'ITEM_UPDATE_FAILED', message: 'Failed to update item' });
   }
 });
 
@@ -1383,11 +1383,11 @@ router.delete('/:id/items/:itemId', async (req: Request, res: Response): Promise
     const id = req.params.id as string;
     const agenda = await Agenda.findById(id);
     if (!agenda) {
-      res.status(404).json({ message: 'Agenda not found' });
+      res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda not found' });
       return;
     }
     if (agenda.isArchived) {
-      res.status(403).json({ message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
+      res.status(403).json({ code: 'AGENDA_ARCHIVED_READ_ONLY', message: 'Diese Agenda ist archiviert und schreibgeschützt.' });
       return;
     }
     const itemToDelete = agenda.items.find((i: any) => i._id.toString() === req.params.itemId);
@@ -1421,7 +1421,7 @@ router.delete('/:id/items/:itemId', async (req: Request, res: Response): Promise
             (requestingUserName && itemToDelete.createdBy && itemToDelete.createdBy.trim().toLowerCase() === requestingUserName)));
 
       if (!isAuthorized) {
-        res.status(403).json({ message: 'Nur der aktuelle Besitzer kann diesen Agendapunkt löschen.' });
+        res.status(403).json({ code: 'ITEM_DELETE_NOT_OWNER', message: 'Nur der aktuelle Besitzer kann diesen Agendapunkt löschen.' });
         return;
       }
     }
@@ -1433,7 +1433,7 @@ router.delete('/:id/items/:itemId', async (req: Request, res: Response): Promise
     broadcastAgendaEvent(id, 'agenda_updated', { agenda: savedAgenda });
     res.json(savedAgenda);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to delete item' });
+    res.status(500).json({ code: 'ITEM_DELETE_FAILED', message: 'Failed to delete item' });
   }
 });
 

@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
+import { Trans, useTranslation } from 'react-i18next';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 
 export default function PwaInstallBanner() {
   const { isInstallable, isIos, isStandalone, triggerInstall } = usePwaInstall();
+  const { t } = useTranslation();
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
@@ -30,12 +32,15 @@ export default function PwaInstallBanner() {
           <i className="mdi mdi-flash text-black text-2xl"></i>
         </div>
         <div>
-          <h4 className="m-0 text-white font-bold text-base comic-font">FlashAgenda als App nutzen</h4>
+          <h4 className="m-0 text-white font-bold text-base comic-font">{t('home.pwa.title')}</h4>
           <p className="m-0 text-xs text-yellow-300">
             {isIos ? (
-              <>Tippe unten auf <strong>Teilen</strong> <i className="pi pi-share-alt"></i> und dann auf <strong>"Zum Home-Bildschirm"</strong> <i className="pi pi-plus-square"></i></>
+              <Trans
+                i18nKey="home.pwa.iosHint"
+                components={{ b: <strong />, shareIcon: <i className="pi pi-share-alt" />, addIcon: <i className="pi pi-plus-square" /> }}
+              />
             ) : (
-              'Schnellerer Zugriff & Offline-Modus direkt auf deinem Home-Bildschirm!'
+              t('home.pwa.androidHint')
             )}
           </p>
         </div>
@@ -44,7 +49,7 @@ export default function PwaInstallBanner() {
       <div className="flex align-items-center gap-2 w-full sm:w-auto justify-content-end">
         {isInstallable && (
           <Button
-            label="JETZT INSTALLIEREN"
+            label={t('home.pwa.install')}
             icon="pi pi-download"
             onClick={triggerInstall}
             className="comic-button p-button-sm font-bold bg-yellow-400 text-black border-black border-2"
@@ -54,7 +59,7 @@ export default function PwaInstallBanner() {
           icon="pi pi-times"
           onClick={handleDismiss}
           className="p-button-rounded p-button-text p-button-plain text-white hover:bg-black-alpha-20"
-          title="Schließen"
+          title={t('home.pwa.close')}
         />
       </div>
     </div>

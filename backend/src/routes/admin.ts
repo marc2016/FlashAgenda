@@ -31,18 +31,18 @@ export const requireAdminAuth = async (req: Request, res: Response, next: NextFu
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ message: 'Admin-Authentifizierung erforderlich' });
+      return res.status(401).json({ code: 'ADMIN_AUTH_REQUIRED', message: 'Admin-Authentifizierung erforderlich' });
     }
     const token = authHeader.split(' ')[1];
     const currentPassword = await getActiveAdminPassword();
     const expectedToken = crypto.createHmac('sha256', getAdminSecret()).update(currentPassword).digest('hex');
 
     if (token !== expectedToken) {
-      return res.status(403).json({ message: 'Ungültiges Admin-Token oder Passwort' });
+      return res.status(403).json({ code: 'ADMIN_TOKEN_INVALID', message: 'Ungültiges Admin-Token oder Passwort' });
     }
     next();
   } catch (err) {
-    return res.status(500).json({ message: 'Authentifizierungsfehler', error: err });
+    return res.status(500).json({ code: 'ADMIN_AUTH_ERROR', message: 'Authentifizierungsfehler', error: err });
   }
 };
 
@@ -51,18 +51,18 @@ router.post('/login', async (req: Request, res: Response) => {
   try {
     const { password } = req.body;
     if (!password) {
-      return res.status(400).json({ message: 'Passwort ist erforderlich' });
+      return res.status(400).json({ code: 'PASSWORD_REQUIRED', message: 'Passwort ist erforderlich' });
     }
 
     const currentPassword = await getActiveAdminPassword();
     if (password !== currentPassword) {
-      return res.status(401).json({ message: 'Falsches Admin-Passwort' });
+      return res.status(401).json({ code: 'ADMIN_PASSWORD_WRONG', message: 'Falsches Admin-Passwort' });
     }
 
     const token = crypto.createHmac('sha256', getAdminSecret()).update(currentPassword).digest('hex');
-    return res.json({ token, message: 'Erfolgreich als Admin angemeldet' });
+    return res.json({ token, code: 'ADMIN_LOGIN_SUCCESS', message: 'Erfolgreich als Admin angemeldet' });
   } catch (err) {
-    return res.status(500).json({ message: 'Fehler beim Admin-Login', error: err });
+    return res.status(500).json({ code: 'ADMIN_LOGIN_FAILED', message: 'Fehler beim Admin-Login', error: err });
   }
 });
 
@@ -71,12 +71,12 @@ router.post('/change-password', requireAdminAuth, async (req: Request, res: Resp
   try {
     const { oldPassword, newPassword } = req.body;
     if (!newPassword || newPassword.trim().length < 4) {
-      return res.status(400).json({ message: 'Neues Passwort muss mindestens 4 Zeichen lang sein' });
+      return res.status(400).json({ code: 'ADMIN_PASSWORD_TOO_SHORT', message: 'Neues Passwort muss mindestens 4 Zeichen lang sein' });
     }
 
     const currentPassword = await getActiveAdminPassword();
     if (oldPassword !== currentPassword) {
-      return res.status(400).json({ message: 'Das aktuelle Admin-Passwort ist falsch' });
+      return res.status(400).json({ code: 'ADMIN_CURRENT_PASSWORD_WRONG', message: 'Das aktuelle Admin-Passwort ist falsch' });
     }
 
     await AdminSetting.findOneAndUpdate(
@@ -86,9 +86,9 @@ router.post('/change-password', requireAdminAuth, async (req: Request, res: Resp
     );
 
     const newToken = crypto.createHmac('sha256', getAdminSecret()).update(newPassword.trim()).digest('hex');
-    return res.json({ token: newToken, message: 'Admin-Passwort erfolgreich geändert' });
+    return res.json({ token: newToken, code: 'ADMIN_PASSWORD_CHANGED', message: 'Admin-Passwort erfolgreich geändert' });
   } catch (err) {
-    return res.status(500).json({ message: 'Fehler beim Ändern des Passworts', error: err });
+    return res.status(500).json({ code: 'ADMIN_PASSWORD_CHANGE_FAILED', message: 'Fehler beim Ändern des Passworts', error: err });
   }
 });
 
@@ -98,7 +98,7 @@ router.get('/agendas', requireAdminAuth, async (req: Request, res: Response) => 
     const agendas = await Agenda.find().sort({ createdAt: -1 });
     return res.json(agendas);
   } catch (err) {
-    return res.status(500).json({ message: 'Fehler beim Laden der Agenden', error: err });
+    return res.status(500).json({ code: 'AGENDAS_LOAD_FAILED', message: 'Fehler beim Laden der Agenden', error: err });
   }
 });
 
@@ -108,7 +108,7 @@ router.put('/agendas/:id/archive', requireAdminAuth, async (req: Request, res: R
     const { id } = req.params;
     const agenda = await Agenda.findById(id);
     if (!agenda) {
-      return res.status(404).json({ message: 'Agenda nicht gefunden' });
+      return res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda nicht gefunden' });
     }
 
     agenda.isArchived = !agenda.isArchived;
@@ -122,7 +122,7 @@ router.put('/agendas/:id/archive', requireAdminAuth, async (req: Request, res: R
     await agenda.save();
     return res.json(agenda);
   } catch (err) {
-    return res.status(500).json({ message: 'Fehler beim Ändern des Archiv-Status', error: err });
+    return res.status(500).json({ code: 'ARCHIVE_UPDATE_FAILED', message: 'Fehler beim Ändern des Archiv-Status', error: err });
   }
 });
 
@@ -132,11 +132,11 @@ router.delete('/agendas/:id', requireAdminAuth, async (req: Request, res: Respon
     const { id } = req.params;
     const deleted = await Agenda.findByIdAndDelete(id);
     if (!deleted) {
-      return res.status(404).json({ message: 'Agenda nicht gefunden' });
+      return res.status(404).json({ code: 'AGENDA_NOT_FOUND', message: 'Agenda nicht gefunden' });
     }
-    return res.json({ message: 'Agenda erfolgreich gelöscht', id });
+    return res.json({ code: 'AGENDA_DELETED', message: 'Agenda erfolgreich gelöscht', id });
   } catch (err) {
-    return res.status(500).json({ message: 'Fehler beim Löschen der Agenda', error: err });
+    return res.status(500).json({ code: 'AGENDA_DELETE_FAILED', message: 'Fehler beim Löschen der Agenda', error: err });
   }
 });
 

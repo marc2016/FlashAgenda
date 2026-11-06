@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { OverlayPanel } from 'primereact/overlaypanel';
+import { useTranslation } from 'react-i18next';
 import { AchievementIcon } from './AchievementIcon';
 import { getAchievementDefinition } from '../services/achievementService';
 
@@ -12,6 +13,7 @@ export const PinnedAchievementBadge: React.FC<PinnedAchievementBadgeProps> = ({
   achId,
   size = 'normal'
 }) => {
+  const { t } = useTranslation();
   const op = useRef<OverlayPanel>(null);
   const def = getAchievementDefinition(achId);
 
@@ -51,7 +53,7 @@ export const PinnedAchievementBadge: React.FC<PinnedAchievementBadgeProps> = ({
           color: '#000000',
           boxShadow: '1.5px 1.5px 0px #000000'
         }}
-        title={`${def.title} (Klicken für Details)`}
+        title={t('achievements.pinnedBadge.details', { title: def.title })}
         aria-label={`${def.title}: ${def.description}`}
       >
         <AchievementIcon icon={def.icon} className={`${iconSize} font-bold`} />

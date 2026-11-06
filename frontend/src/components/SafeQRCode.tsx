@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { Translation } from 'react-i18next';
 
 interface Props {
   value: string;
@@ -31,7 +32,7 @@ export class SafeQRCode extends Component<Props, State> {
       return (
         <div className="flex flex-column align-items-center justify-content-center p-3 text-center text-xs text-yellow-400 bg-gray-900 border-round">
           <i className="pi pi-exclamation-triangle text-xl mb-1" />
-          <span>QR-Code Daten zu lang</span>
+          <Translation>{(t) => <span>{t('agenda.qrCode.tooLong')}</span>}</Translation>
         </div>
       );
     }

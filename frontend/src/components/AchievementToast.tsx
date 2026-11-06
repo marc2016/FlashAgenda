@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { IEvaluatedAchievement } from '../services/achievementService';
+import { achievementTitle, achievementDescription } from '../services/achievementService';
 import AchievementIcon from './AchievementIcon';
 
 interface Props {
@@ -8,6 +10,7 @@ interface Props {
 }
 
 export default function AchievementToast({ achievements, onDismiss }: Props) {
+  const { t } = useTranslation();
   const [visibleIndex, setVisibleIndex] = useState(0);
 
   // Reset index if achievements array changes and index is out of bounds
@@ -73,7 +76,7 @@ export default function AchievementToast({ achievements, onDismiss }: Props) {
           <div className="flex align-items-center gap-2">
             <i className={`${currentAch.isDynamic ? 'mdi mdi-crown' : 'mdi mdi-trophy'} text-sm text-yellow-400`} />
             <span className="text-xs font-bold uppercase tracking-wider text-yellow-400">
-              {currentAch.isDynamic ? 'Wanderpokal erhalten!' : 'Erfolg freigeschaltet!'}
+              {currentAch.isDynamic ? t('achievements.toast.leaderWon') : t('achievements.toast.unlocked')}
             </span>
           </div>
 
@@ -85,7 +88,7 @@ export default function AchievementToast({ achievements, onDismiss }: Props) {
                   <button
                     onClick={handlePrev}
                     className="p-0 border-none bg-transparent text-gray-400 hover:text-white cursor-pointer ml-1"
-                    title="Vorherige"
+                    title={t('achievements.toast.previous')}
                   >
                     <i className="mdi mdi-chevron-left text-xs" />
                   </button>
@@ -93,7 +96,7 @@ export default function AchievementToast({ achievements, onDismiss }: Props) {
                 <button
                   onClick={handleNext}
                   className="p-0 border-none bg-transparent text-gray-400 hover:text-white cursor-pointer ml-0.5"
-                  title="Nächste"
+                  title={t('achievements.toast.next')}
                 >
                   <i className="mdi mdi-chevron-right text-xs" />
                 </button>
@@ -104,8 +107,8 @@ export default function AchievementToast({ achievements, onDismiss }: Props) {
             <button
               onClick={onDismiss}
               className="dialog-header-close-btn flex-shrink-0"
-              title="Schließen"
-              aria-label="Schließen"
+              title={t('achievements.toast.close')}
+              aria-label={t('achievements.toast.close')}
             >
               <span className="p-dialog-header-close-icon pi pi-times" />
             </button>
@@ -125,10 +128,10 @@ export default function AchievementToast({ achievements, onDismiss }: Props) {
           {/* Texts */}
           <div className="flex-1 min-w-0">
             <div className="font-bold text-white text-base overflow-hidden text-overflow-ellipsis white-space-nowrap">
-              {currentAch.title}
+              {achievementTitle(currentAch)}
             </div>
             <div className="text-xs text-gray-300 line-height-3 mt-1">
-              {currentAch.description}
+              {achievementDescription(currentAch)}
             </div>
           </div>
         </div>

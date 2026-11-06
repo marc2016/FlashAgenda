@@ -6,10 +6,11 @@ import { getTotpCode } from '../services/totpService';
 import { isPasskeySupported, listPasskeys, registerPasskey, deletePasskey, describePasskeyError, type PasskeyInfo } from '../services/passkeyService';
 import { CARD_COLOR_PALETTE } from './AgendaAttendees';
 import SafeQRCode from './SafeQRCode';
-import { fetchGlobalAchievements, ACHIEVEMENT_CATEGORY_COLORS, type IGlobalAchievementsResult } from '../services/achievementService';
+import { fetchGlobalAchievements, ACHIEVEMENT_CATEGORY_COLORS, achievementTitle, achievementDescription, type IGlobalAchievementsResult } from '../services/achievementService';
 import AchievementIcon from './AchievementIcon';
 import { PinnedAchievementBadge } from './PinnedAchievementBadge';
-import { intlLocale } from '../i18n/format';
+import { formatDate } from '../i18n/format';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   visible: boolean;
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export default function UserProfileModal({ visible, onHide, currentUser, onUpdateUser, onTogglePin }: Props) {
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
@@ -298,7 +300,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
           >
             {/* Corner Banderole */}
             <div className="corner-banderole" style={{ fontSize: '0.75rem', padding: '0.35rem 2rem' }}>
-              {showQr ? 'Geräteübertragung' : 'Das bist du'}
+              {showQr ? t('profile.card.transferBanner') : t('profile.card.thatsYou')}
             </div>
 
             {showQr ? (
@@ -308,10 +310,10 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                   <SafeQRCode value={transferUrl} size={150} level="L" />
                 </div>
                 <span className="text-3xs sm:text-xs opacity-90 max-w-20rem">
-                  Scanne diesen Code mit deinem Smartphone, um dich auf dem neuen Gerät anzumelden.
+                  {t('profile.card.scanHint')}
                 </span>
                 <Button
-                  label="Zurück zur Karte"
+                  label={t('profile.card.backToCard')}
                   icon="pi pi-arrow-left"
                   onClick={() => setShowQr(false)}
                   className="p-button-warning p-button-sm font-bold text-xs p-button-outlined border-1 py-1 px-3 mt-1"
@@ -342,7 +344,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                       onClick={handleOpenEdit}
                       className="absolute bottom-0 right-0 bg-yellow-500 text-black border-circle border-1 border-black p-1 flex align-items-center justify-content-center cursor-pointer hover:scale-110 transition-transform shadow-2"
                       style={{ width: '2rem', height: '2rem', margin: '0 0.25rem -0.25rem 0' }}
-                      title="Profilbild ändern"
+                      title={t('profile.card.changeAvatar')}
                     >
                       <i className="pi pi-camera text-xs font-bold" />
                     </button>
@@ -353,7 +355,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                 <div className="flex flex-column flex-1 justify-content-center m-0 p-0 min-w-0">
                   <div className="flex justify-content-between align-items-start mb-2 gap-2">
                     <div className="font-bold text-xl sm:text-2xl overflow-hidden text-overflow-ellipsis white-space-nowrap text-white flex-1 min-w-0">
-                      {name || 'Unbekannt'}
+                      {name || t('profile.card.unknown')}
                     </div>
 
                     {/* Action Buttons: QR Code & Pencil */}
@@ -362,7 +364,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                         onClick={() => setShowQr(!showQr)}
                         className={`bg-black-alpha-40 hover:bg-yellow-500 hover:text-black ${showQr ? 'bg-yellow-500 text-black' : 'text-white-alpha-80'} border-circle border-1 border-white-alpha-30 p-1 flex align-items-center justify-content-center cursor-pointer transition-colors`}
                         style={{ width: '2rem', height: '2rem' }}
-                        title="Person-Identität per QR-Code übertragen"
+                        title={t('profile.card.transferQr')}
                       >
                         <i className="pi pi-qrcode text-sm font-bold" />
                       </button>
@@ -371,7 +373,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                         onClick={handleOpenEdit}
                         className="bg-black-alpha-40 hover:bg-yellow-500 hover:text-black text-white-alpha-80 border-circle border-1 border-white-alpha-30 p-1 flex align-items-center justify-content-center cursor-pointer transition-colors"
                         style={{ width: '2rem', height: '2rem' }}
-                        title="Eigene Daten & Kartenfarbe bearbeiten"
+                        title={t('profile.card.edit')}
                       >
                         <i className="pi pi-pencil text-sm font-bold" />
                       </button>
@@ -380,7 +382,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
 
                   <div className="flex flex-column gap-2 text-sm text-white-alpha-90">
                     <div>
-                      <strong className="block text-2xs text-white-alpha-60 uppercase tracking-wide">E-Mail</strong>
+                      <strong className="block text-2xs text-white-alpha-60 uppercase tracking-wide">{t('profile.card.email')}</strong>
                       {email ? (
                         <a
                           href={`mailto:${email}`}
@@ -396,22 +398,22 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                           className="m-0 p-0 line-height-1 text-white-alpha-50 hover:text-yellow-300 flex align-items-center gap-1 cursor-pointer italic"
                         >
                           <i className="mdi mdi-email-plus-outline text-xs flex-shrink-0" />
-                          <span>E-Mail hinzufügen...</span>
+                          <span>{t('profile.card.addEmail')}</span>
                         </span>
                       )}
                     </div>
 
                     <div className="grid grid-nogutter border-top-1 border-white-alpha-20 pt-2 mt-1">
                       <div className="col-6">
-                        <strong className="block text-2xs text-white-alpha-60 uppercase tracking-wide">Agenden</strong>
+                        <strong className="block text-2xs text-white-alpha-60 uppercase tracking-wide">{t('profile.card.agendas')}</strong>
                         <span className="m-0 p-0 line-height-1 font-bold text-base text-yellow-300">
-                          {statsLoading ? '...' : `${stats.agendasCount} Beigetreten`}
+                          {statsLoading ? '...' : t('profile.card.agendasJoined', { n: stats.agendasCount })}
                         </span>
                       </div>
                       <div className="col-6">
-                        <strong className="block text-2xs text-white-alpha-60 uppercase tracking-wide">Punkte</strong>
+                        <strong className="block text-2xs text-white-alpha-60 uppercase tracking-wide">{t('profile.card.items')}</strong>
                         <span className="m-0 p-0 line-height-1 font-bold text-base text-yellow-300">
-                          {statsLoading ? '...' : `${stats.totalItemsContributed} Erstellt`}
+                          {statsLoading ? '...' : t('profile.card.itemsCreated', { n: stats.totalItemsContributed })}
                         </span>
                       </div>
                     </div>
@@ -434,10 +436,10 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                     className="absolute bottom-0 left-0 m-1 px-2 py-1 text-xs font-mono opacity-90 hover:opacity-100 text-white flex align-items-center gap-2 cursor-text select-text z-2"
                     style={{ userSelect: 'text', WebkitUserSelect: 'text' }}
                     onClick={(e) => e.stopPropagation()}
-                    title="Dynamischer Einmalcode (TOTP)"
+                    title={t('profile.card.totpTitle')}
                   >
                     <span className="select-text" style={{ userSelect: 'text', WebkitUserSelect: 'text' }}>
-                      Code: {currentUser.secretGuid ? totp.code : (currentUser.securityCode || '----')}
+                      {t('profile.card.code', { code: currentUser.secretGuid ? totp.code : (currentUser.securityCode || '----') })}
                     </span>
                     {currentUser.secretGuid && (
                       <span className="text-yellow-400 font-bold ml-1 opacity-90" style={{ fontSize: '0.8rem' }}>
@@ -458,11 +460,11 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                 <div className="flex align-items-center gap-2">
                   <i className="pi pi-shield text-xl text-yellow-400"></i>
                   <h3 className="text-lg sm:text-xl font-bold text-yellow-500 m-0 uppercase tracking-wide" style={{ textShadow: '2px 2px 0px #000' }}>
-                    PASSKEYS
+                    {t('profile.passkeys.heading')}
                   </h3>
                 </div>
                 <Button
-                  label="Passkey einrichten"
+                  label={t('profile.passkeys.register')}
                   icon="pi pi-plus"
                   data-testid="passkey-register"
                   loading={passkeyBusy}
@@ -471,7 +473,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                 />
               </div>
               <p className="m-0 mb-2 text-xs text-gray-300">
-                Mit einem Passkey meldest du dich auf einem neuen Gerät per Fingerabdruck oder Gesicht an, statt deinen Code einzutippen.
+                {t('profile.passkeys.intro')}
               </p>
               {passkeyError && (
                 <p className="m-0 mb-2 text-xs text-red-300 font-bold flex align-items-center gap-1" data-testid="passkey-error">
@@ -480,9 +482,9 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                 </p>
               )}
               {passkeysLoading ? (
-                <div className="text-xs text-yellow-400 font-bold"><i className="pi pi-spin pi-spinner mr-2" />Lade Passkeys...</div>
+                <div className="text-xs text-yellow-400 font-bold"><i className="pi pi-spin pi-spinner mr-2" />{t('profile.passkeys.loading')}</div>
               ) : passkeys.length === 0 ? (
-                <div className="text-xs text-gray-400 font-bold" data-testid="passkey-empty">Noch kein Passkey eingerichtet.</div>
+                <div className="text-xs text-gray-400 font-bold" data-testid="passkey-empty">{t('profile.passkeys.empty')}</div>
               ) : (
                 <ul className="list-none m-0 p-0 flex flex-column gap-2" data-testid="passkey-list">
                   {passkeys.map(pk => (
@@ -490,14 +492,14 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                       <div className="flex flex-column min-w-0">
                         <span className="font-bold text-sm overflow-hidden text-overflow-ellipsis white-space-nowrap">{pk.label}</span>
                         <span className="text-xs text-gray-400">
-                          Angelegt am {pk.createdAt ? new Date(pk.createdAt).toLocaleDateString(intlLocale()) : '–'}
-                          {pk.backedUp ? ' · synchronisiert' : ''}
+                          {t('profile.passkeys.createdOn', { date: pk.createdAt ? formatDate(pk.createdAt) : '–' })}
+                          {pk.backedUp ? t('profile.passkeys.synced') : ''}
                         </span>
                       </div>
                       <Button
                         icon="pi pi-trash"
                         data-testid="passkey-delete"
-                        title="Passkey löschen"
+                        title={t('profile.passkeys.delete')}
                         disabled={passkeyBusy}
                         onClick={() => handleDeletePasskey(pk.id)}
                         className="p-button-rounded p-button-text p-button-danger p-button-sm"
@@ -522,7 +524,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                     className="text-lg sm:text-xl font-bold text-yellow-500 m-0 uppercase tracking-wide"
                     style={{ textShadow: '2px 2px 0px #000' }}
                   >
-                    GLOBALE TROPHÄEN
+                    {t('profile.trophies.heading')}
                   </h3>
                 </div>
               </div>
@@ -530,7 +532,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
               {globalAchievements && (
                 <div className="text-right">
                   <span className="bg-yellow-400 text-black text-2xs font-bold px-2 py-1 border-round uppercase flex align-items-center gap-1">
-                    <i className="mdi mdi-pin"></i> {(currentUser?.pinnedAchievements || []).length} / 3 Angepinnt
+                    <i className="mdi mdi-pin"></i> {t('profile.trophies.pinned', { n: (currentUser?.pinnedAchievements || []).length })}
                   </span>
                 </div>
               )}
@@ -539,7 +541,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
             {achievementsLoading ? (
               <div className="text-center p-3 text-xs text-yellow-400 font-bold">
                 <i className="pi pi-spin pi-spinner mr-2" />
-                Lade Erfolge...
+                {t('profile.trophies.loading')}
               </div>
             ) : globalAchievements ? (
               <div className="pt-2">
@@ -578,7 +580,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                       >
                         {ach.unlocked && (
                           <div className="corner-banderole-unlocked">
-                            <i className="pi pi-check text-xs font-bold" /> CHECK
+                            <i className="pi pi-check text-xs font-bold" /> {t('profile.trophies.unlocked')}
                           </div>
                         )}
 
@@ -596,7 +598,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                               className="font-bold text-sm sm:text-base text-white overflow-hidden text-overflow-ellipsis white-space-nowrap"
                               style={{ textShadow: '1px 1px 0px #000' }}
                             >
-                              {ach.title}
+                              {achievementTitle(ach)}
                             </span>
                             {ach.unlocked && (
                               <button
@@ -606,7 +608,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                                     : 'bg-black-alpha-40 text-gray-200 hover:bg-yellow-500 hover:text-black'
                                   }`}
                                 style={{ width: '1.8rem', height: '1.8rem' }}
-                                title={isPinned ? 'Von Personenkarte entfernen' : 'An Personenkarte anpinnen (max. 3)'}
+                                title={isPinned ? t('profile.trophies.unpin') : t('profile.trophies.pin')}
                               >
                                 <i className={isPinned ? "mdi mdi-pin text-xs font-bold" : "mdi mdi-pin-outline text-xs font-bold"} />
                               </button>
@@ -616,7 +618,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                             className="text-2xs text-white-alpha-90 line-height-2 mt-1 overflow-hidden text-overflow-ellipsis"
                             style={{ textShadow: '1px 1px 0px rgba(0,0,0,0.5)' }}
                           >
-                            {ach.description}
+                            {achievementDescription(ach)}
                           </div>
                           {!ach.unlocked && (
                             <div className="flex align-items-center justify-content-end mt-2 text-2xs font-bold text-gray-400">
@@ -633,7 +635,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
               </div>
             ) : (
               <div className="text-center p-3 text-xs text-gray-400">
-                Keine Trophäen-Daten verfügbar
+                {t('profile.trophies.noData')}
               </div>
             )}
           </div>
@@ -641,7 +643,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
           {/* Bottom Dialog Close Button */}
           <div className="flex justify-content-center mt-4">
             <Button
-              label="Schließen"
+              label={t('profile.close')}
               icon="pi pi-times font-bold"
               onClick={onHide}
               className="p-button-warning comic-button font-bold text-sm px-4 py-2"
@@ -652,7 +654,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
 
       {/* Edit Modal */}
       <Dialog
-        header="Profildaten & Kartenfarbe bearbeiten"
+        header={t('profile.edit.title')}
         visible={editModalVisible}
         onHide={() => setEditModalVisible(false)}
         style={{ width: '90vw', maxWidth: '420px' }}
@@ -662,38 +664,38 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
       >
         <div className="flex flex-column gap-3 pt-2">
           <div className="flex flex-column gap-1">
-            <label className="text-xs font-bold text-gray-300">Name</label>
+            <label className="text-xs font-bold text-gray-300">{t('profile.edit.name')}</label>
             <InputText
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              placeholder="Name"
+              placeholder={t('profile.edit.namePlaceholder')}
               className="p-inputtext-sm"
             />
           </div>
 
           <div className="flex flex-column gap-1">
-            <label className="text-xs font-bold text-gray-300">E-Mail-Adresse</label>
+            <label className="text-xs font-bold text-gray-300">{t('profile.edit.email')}</label>
             <InputText
               value={editEmail}
               onChange={(e) => setEditEmail(e.target.value)}
-              placeholder="E-Mail"
+              placeholder={t('profile.edit.emailPlaceholder')}
               className="p-inputtext-sm"
             />
           </div>
 
           <div className="flex flex-column gap-1">
-            <label className="text-xs font-bold text-gray-300">Profilbild URL</label>
+            <label className="text-xs font-bold text-gray-300">{t('profile.edit.avatar')}</label>
             <InputText
               value={editAvatar}
               onChange={(e) => setEditAvatar(e.target.value)}
-              placeholder="https://beispiel.de/avatar.jpg"
+              placeholder={t('profile.edit.avatarPlaceholder')}
               className="p-inputtext-sm"
             />
           </div>
 
           {/* Color Palette Swatches */}
           <div className="flex flex-column gap-1 mt-1">
-            <label className="text-xs font-bold text-gray-300">Kartenfarbe wählen</label>
+            <label className="text-xs font-bold text-gray-300">{t('profile.edit.cardColor')}</label>
             <div className="flex flex-wrap gap-2 py-1">
               {CARD_COLOR_PALETTE.map((c, i) => (
                 <div
@@ -701,7 +703,7 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
                   onClick={() => setEditCardColor(c)}
                   className={`cursor-pointer border-circle border-2 transition-transform hover:scale-110 shadow-2 ${editCardColor === c ? 'border-yellow-400 scale-125' : 'border-black opacity-80'}`}
                   style={{ width: '1.8rem', height: '1.8rem', background: c }}
-                  title="Kartenfarbe wählen"
+                  title={t('profile.edit.cardColor')}
                 />
               ))}
             </div>
@@ -709,13 +711,13 @@ export default function UserProfileModal({ visible, onHide, currentUser, onUpdat
 
           <div className="flex justify-content-end gap-2 mt-3">
             <Button
-              label="Abbrechen"
+              label={t('profile.edit.cancel')}
               icon="pi pi-times"
               className="p-button-text p-button-secondary text-sm"
               onClick={() => setEditModalVisible(false)}
             />
             <Button
-              label="Speichern"
+              label={t('profile.edit.save')}
               icon="pi pi-check"
               loading={saving}
               onClick={handleSaveUser}

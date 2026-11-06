@@ -1,3 +1,5 @@
+import i18n from '../i18n';
+
 export type NotificationPermissionState = 'granted' | 'denied' | 'default' | 'unsupported';
 
 export const getNotificationPermissionState = (): NotificationPermissionState => {
@@ -37,8 +39,10 @@ export const sendBrowserNotification = (title: string, options?: NotificationOpt
 };
 
 export const notifyNewItem = (itemTitle: string, authorName?: string) => {
-  sendBrowserNotification('FlashAgenda: Neuer Agendapunkt ⚡', {
-    body: authorName ? `"${itemTitle}" von ${authorName}` : `"${itemTitle}" wurde hinzugefügt.`,
+  sendBrowserNotification(i18n.t('notifications.newItem.title'), {
+    body: authorName
+      ? i18n.t('notifications.newItem.bodyWithAuthor', { title: itemTitle, author: authorName })
+      : i18n.t('notifications.newItem.body', { title: itemTitle }),
     tag: `new-item-${Date.now()}`
   });
 };

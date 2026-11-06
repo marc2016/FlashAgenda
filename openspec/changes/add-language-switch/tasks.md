@@ -14,26 +14,26 @@
 
 ## 3. Texte auslagern
 
-- [ ] 3.1 Startseite, Home-Komponenten und Banner (`Home.tsx`, `AgendaOverviewCard.tsx`, `PwaInstallBanner.tsx`, `PasskeyHintBanner.tsx`) auf `t()` umstellen, englische Texte ergänzen. Prüfen: e2e `home.spec.ts` grün; Stichprobe auf Englisch im Test aus 2.2.
-- [ ] 3.2 Agenda-Seite: `AgendaDetail.tsx`, `AgendaHeader.tsx` (inkl. ICS-Export und Teilen-Text), `AgendaAttendees.tsx`, `PersonChip.tsx`, `CreateFollowUpAgendaDialog.tsx`. Prüfen: e2e `agenda-detail`, `collapsible-sections`, `follow-up-agenda` grün; englischer ICS-Text im Test aus 2.2.
-- [ ] 3.3 Agendapunkte: `AgendaTimeline.tsx`, `PollVoteModal.tsx`, `TransferItemModal.tsx`, `PendingTransfersModal.tsx`, `AuditLogModal.tsx`. Prüfen: e2e `agenda-interactions`, `item-transfer`, `standard-items`, `comments-and-permissions` grün.
-- [ ] 3.4 Live-Präsentation: `LiveMeetingModal.tsx`. Prüfen: e2e `live-meeting`, `presentation-*` grün.
-- [ ] 3.5 Identität und Profil: `UserIdentificationModal.tsx`, `UserCodeLoginModal.tsx`, `UserProfileModal.tsx`, `services/passkeyService.ts`. Prüfen: e2e `attendees-totp`, `passkeys`, `user-profile` grün.
-- [ ] 3.6 Erfolge: Titel und Beschreibungen nach ID ins Wörterbuch (`achievements.<id>.*`), `AchievementModal.tsx`, `AchievementToast.tsx`, `AchievementLeaderboardModal.tsx`, `AgendaAchievementBanner.tsx`, `PinnedAchievementBadge.tsx`, `services/achievementService.ts`; Backend-Titel nur als Rückfall. Prüfen: e2e `achievements` grün; englischer Erfolgsname im Test aus 2.2.
-- [ ] 3.7 Admin-Bereich: `AdminPage.tsx`, `AdminLoginModal.tsx`. Prüfen: e2e `admin` grün.
-- [ ] 3.8 Übrige Services und Helfer: `services/notificationService.ts`, `utils/textUtils.ts`. Prüfen: Benachrichtigungstexte folgen der Sprache (Unit- oder e2e-Stichprobe).
-- [ ] 3.9 Editor: Stufe-1-Übersetzung ins Wörterbuch (`editor.*`) überführen, englische Texte ergänzen, `translation` aus aktueller Sprache. Prüfen: `markdown-editor-dark.spec.ts` grün; englischer Bild-Dialog („Upload an image“) im Test aus 2.2.
-- [ ] 3.10 Suche nach verbliebenen deutschen Literalen in `frontend/src` außerhalb der Wörterbücher. Prüfen: Suche findet nur Kommentare oder bewusste Ausnahmen (dokumentiert).
+- [x] 3.1 Startseite, Home-Komponenten und Banner (`Home.tsx`, `AgendaOverviewCard.tsx`, `PwaInstallBanner.tsx`, `PasskeyHintBanner.tsx`) auf `t()` umstellen, englische Texte ergänzen. Prüfen: e2e `home.spec.ts` grün; Stichprobe auf Englisch im Test aus 2.2.
+- [x] 3.2 Agenda-Seite: `AgendaDetail.tsx`, `AgendaHeader.tsx` (inkl. ICS-Export und Teilen-Text), `AgendaAttendees.tsx`, `PersonChip.tsx`, `CreateFollowUpAgendaDialog.tsx`. Prüfen: e2e `agenda-detail`, `collapsible-sections`, `follow-up-agenda` grün; englischer ICS-Text im Test aus 2.2.
+- [x] 3.3 Agendapunkte: `AgendaTimeline.tsx`, `PollVoteModal.tsx`, `TransferItemModal.tsx`, `PendingTransfersModal.tsx`, `AuditLogModal.tsx`. Prüfen: e2e `agenda-interactions`, `item-transfer`, `standard-items`, `comments-and-permissions` grün.
+- [x] 3.4 Live-Präsentation: `LiveMeetingModal.tsx`. Prüfen: e2e `live-meeting`, `presentation-*` grün.
+- [x] 3.5 Identität und Profil: `UserIdentificationModal.tsx`, `UserCodeLoginModal.tsx`, `UserProfileModal.tsx`, `services/passkeyService.ts`. Prüfen: e2e `attendees-totp`, `passkeys`, `user-profile` grün.
+- [x] 3.6 Erfolge: Titel und Beschreibungen nach ID ins Wörterbuch (`achievements.<id>.*`), `AchievementModal.tsx`, `AchievementToast.tsx`, `AchievementLeaderboardModal.tsx`, `AgendaAchievementBanner.tsx`, `PinnedAchievementBadge.tsx`, `services/achievementService.ts`; Backend-Titel nur als Rückfall. Prüfen: e2e `achievements` grün; englischer Erfolgsname im Test aus 2.2.
+- [x] 3.7 Admin-Bereich: `AdminPage.tsx`, `AdminLoginModal.tsx`. Prüfen: e2e `admin` grün.
+- [x] 3.8 Übrige Services und Helfer: `services/notificationService.ts`, `utils/textUtils.ts`. Prüfen: Benachrichtigungstexte folgen der Sprache (Unit- oder e2e-Stichprobe).
+- [x] 3.9 Editor: Stufe-1-Übersetzung ins Wörterbuch (`editor.*`) überführen, englische Texte ergänzen, `translation` aus aktueller Sprache. Prüfen: `markdown-editor-dark.spec.ts` grün; englischer Bild-Dialog („Upload an image“) im Test aus 2.2.
+- [x] 3.10 Suche nach verbliebenen deutschen Literalen in `frontend/src` außerhalb der Wörterbücher. Prüfen: Suche findet nur Kommentare oder bewusste Ausnahmen (dokumentiert).
 
 ## 4. Backend-Fehlercodes
 
-- [ ] 4.1 Fehlerantworten in `server.ts`, `routes/admin.ts`, `routes/agenda.ts`, `routes/passkeys.ts` um `code` ergänzen, `message` beibehalten; Backend-Tests anpassen/ergänzen. Prüfen: `npm run test:backend` grün, jede Fehlerantwort hat einen Code.
-- [ ] 4.2 Frontend zeigt `t('errors.' + code)` mit Rückfall auf `message`; Texte für alle Codes in `de`/`en`. Prüfen: e2e-Fall „zu viele Anfragen“ bzw. ein gemockter Fehler erscheint auf Englisch.
+- [x] 4.1 Fehlerantworten in `server.ts`, `routes/admin.ts`, `routes/agenda.ts`, `routes/passkeys.ts` um `code` ergänzen, `message` beibehalten; Backend-Tests anpassen/ergänzen. Prüfen: `npm run test:backend` grün, jede Fehlerantwort hat einen Code.
+- [x] 4.2 Frontend zeigt `t('errors.' + code)` mit Rückfall auf `message`; Texte für alle Codes in `de`/`en`. Prüfen: e2e-Fall „zu viele Anfragen“ bzw. ein gemockter Fehler erscheint auf Englisch.
 
 ## 5. Abschluss
 
-- [ ] 5.1 Kompletter e2e-Lauf (chromium, mobile-chrome) und Backend-Tests. Prüfen: keine neuen Fehler gegenüber `main`.
-- [ ] 5.2 Screenshots auf 390px in Englisch: Startseite, Agenda-Seite, Agendapunkt-Dialog, Live-Präsentation, Erfolge. Prüfen: nichts abgeschnitten, keine deutschen Reste außer Benutzerinhalten.
+- [x] 5.1 Kompletter e2e-Lauf (chromium, mobile-chrome) und Backend-Tests. Prüfen: keine neuen Fehler gegenüber `main`.
+- [x] 5.2 Screenshots auf 390px in Englisch: Startseite, Agenda-Seite, Agendapunkt-Dialog, Live-Präsentation, Erfolge. Prüfen: nichts abgeschnitten, keine deutschen Reste außer Benutzerinhalten.
 
 ## Workflow follow-up
 

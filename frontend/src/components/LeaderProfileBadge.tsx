@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface LeaderProfileBadgeProps {
   leader: {
@@ -18,6 +19,7 @@ export const LeaderProfileBadge: React.FC<LeaderProfileBadgeProps> = ({
   currentUser,
   size = 'normal'
 }) => {
+  const { t } = useTranslation();
   const avatarDimensions = size === 'compact' ? '2.2rem' : '2.5rem';
 
   if (!leader) {
@@ -26,12 +28,12 @@ export const LeaderProfileBadge: React.FC<LeaderProfileBadgeProps> = ({
         <div 
           className="border-circle border-2 border-dashed border-white-alpha-40 flex align-items-center justify-content-center text-white-alpha-40"
           style={{ width: avatarDimensions, height: avatarDimensions }}
-          title="Pokal aktuell unbesetzt"
+          title={t('profile.leaderBadge.vacant')}
         >
           <i className="mdi mdi-trophy-outline text-base" />
         </div>
         <span className="text-3xs text-white-alpha-60 mt-1 italic block font-semibold">
-          Frei
+          {t('profile.leaderBadge.free')}
         </span>
       </div>
     );

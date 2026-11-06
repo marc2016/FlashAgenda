@@ -1,4 +1,5 @@
 import { Button } from 'primereact/button';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   sectionId: string;
@@ -9,7 +10,8 @@ interface Props {
 
 // Chevron button placed in front of a section heading to collapse/expand the section
 export default function SectionCollapseToggle({ sectionId, label, collapsed, onToggle }: Props) {
-  const actionLabel = `${label} ${collapsed ? 'ausklappen' : 'einklappen'}`;
+  const { t } = useTranslation();
+  const actionLabel = collapsed ? t('agenda.sectionToggle.expand', { label }) : t('agenda.sectionToggle.collapse', { label });
   return (
     <Button
       icon={collapsed ? 'pi pi-chevron-right' : 'pi pi-chevron-down'}

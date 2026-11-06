@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { currentLanguage } from '../i18n';
 import { Button } from 'primereact/button';
 import AgendaHeader from '../components/AgendaHeader';
 import AgendaAttendees from '../components/AgendaAttendees';
@@ -32,6 +34,7 @@ import { useAgendaSocket } from '../hooks/useAgendaSocket';
 
 export default function AgendaDetail() {
   const { id } = useParams();
+  const { t } = useTranslation();
   const [agenda, setAgenda] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(() => {
@@ -826,21 +829,21 @@ export default function AgendaDetail() {
     const dtStart = formatDateToICS(startDate);
     const dtEnd = formatDateToICS(endDate);
 
-    const title = agenda.title || 'FlashAgenda Termin';
+    const title = agenda.title || t('agenda.ics.defaultTitle');
     const location = agenda.location?.name || '';
     const agendaUrl = window.location.href;
 
     const attendees = (agenda as any).attendees || [];
     let attendeesDescriptionText = '';
     if (attendees.length > 0) {
-      attendeesDescriptionText = '\\n\\nTeilnehmer:\\n' + attendees.map((att: any) => {
+      attendeesDescriptionText = `\\n\\n${t('agenda.ics.attendees')}\\n` + attendees.map((att: any) => {
         return att.email ? `- ${att.name} (${att.email})` : `- ${att.name}`;
       }).join('\\n');
     }
 
-    let descriptionText = `Link zur Agenda: ${agendaUrl}${attendeesDescriptionText}`;
+    let descriptionText = `${t('agenda.ics.agendaLink', { url: agendaUrl })}${attendeesDescriptionText}`;
     if (agenda.items && agenda.items.length > 0) {
-      descriptionText += `\\n\\nAgendapunkte:\\n` + agenda.items.map((it: any) => `- ${it.title}`).join('\\n');
+      descriptionText += `\\n\\n${t('agenda.ics.items')}\\n` + agenda.items.map((it: any) => `- ${it.title}`).join('\\n');
     }
 
     const escapedTitle = title.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
@@ -852,14 +855,14 @@ export default function AgendaDetail() {
       if (att.email && att.email.trim()) {
         attendeeIcsLines.push(`ATTENDEE;CN=${name}:mailto:${att.email.trim()}`);
       } else {
-        attendeeIcsLines.push(`ATTENDEE;CN=${name}:mailto:unbekannt@flashagenda`);
+        attendeeIcsLines.push(`ATTENDEE;CN=${name}:mailto:${t('agenda.ics.unknownMailbox')}`);
       }
     });
 
     const icsLines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//FlashAgenda//NONSGML v1.0//DE',
+      `PRODID:-//FlashAgenda//NONSGML v1.0//${currentLanguage().toUpperCase()}`,
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
       'BEGIN:VEVENT',
@@ -893,7 +896,7 @@ export default function AgendaDetail() {
       <div className="min-h-screen bg-comic-red text-white flex justify-content-center align-items-center flex-column relative">
         {renderFloatingBanderole()}
         <i className="pi pi-exclamation-triangle text-yellow-500 text-6xl mb-4"></i>
-        <h2 className="text-2xl">Agenda nicht gefunden</h2>
+        <h2 className="text-2xl">{t('agenda.detail.notFound')}</h2>
       </div>
     );
   }
@@ -914,8 +917,8 @@ export default function AgendaDetail() {
           <div className="bg-yellow-500-alpha-20 border-2 border-yellow-400 border-round-xl p-3 mb-4 flex align-items-center justify-content-center gap-3 text-center shadow-4">
             <i className="pi pi-lock text-yellow-400 text-2xl" />
             <div>
-              <span className="font-bold text-yellow-400 text-lg block">Diese Agenda ist archiviert</span>
-              <span className="text-xs text-gray-300">Sie ist schreibgeschützt und kann nicht mehr verändert werden.</span>
+              <span className="font-bold text-yellow-400 text-lg block">{t('agenda.detail.archivedTitle')}</span>
+              <span className="text-xs text-gray-300">{t('agenda.detail.archivedText')}</span>
             </div>
           </div>
         )}
@@ -931,15 +934,15 @@ export default function AgendaDetail() {
               </span>
               <div>
                 <span className="font-bold text-white text-base block">
-                  Du hast {pendingTransfers.length} {pendingTransfers.length === 1 ? 'offenen übertragenen Agendapunkt' : 'offene übertragene Agendapunkte'}!
+                  {t('agenda.detail.pendingTransfers', { count: pendingTransfers.length })}
                 </span>
                 <span className="text-xs text-gray-300">
-                  Möchtest du diese Punkte annehmen oder ablehnen?
+                  {t('agenda.detail.pendingTransfersQuestion')}
                 </span>
               </div>
             </div>
             <Button
-              label="Jetzt prüfen"
+              label={t('agenda.detail.reviewNow')}
               icon="pi pi-check-circle"
               className="p-button-warning comic-button font-bold text-xs sm:text-sm py-2 px-3 flex-shrink-0"
               onClick={() => setShowTransfersModal(true)}
@@ -1033,17 +1036,17 @@ export default function AgendaDetail() {
           <div className="flex align-items-center gap-2 flex-wrap justify-content-center sm:justify-content-start">
             <Button
               icon="pi pi-calendar-plus"
-              label="Kalender (.ics)"
+              label={t('agenda.detail.exportCalendar')}
               onClick={handleExportICS}
               className="comic-button-secondary p-button-sm flex align-items-center gap-2 font-bold"
-              title="Agenda in Kalender exportieren (.ics)"
+              title={t('agenda.detail.exportCalendarTitle')}
             />
             <Button
               icon="pi pi-history"
-              label="Audit-Log"
+              label={t('agenda.detail.auditLog')}
               onClick={() => setShowAuditModal(true)}
               className="comic-button-secondary p-button-sm flex align-items-center gap-2 font-bold"
-              title="Agenda Audit-Protokoll anzeigen"
+              title={t('agenda.detail.auditLogTitle')}
             />
           </div>
           <div className="text-xs text-yellow-400 font-bold opacity-60">

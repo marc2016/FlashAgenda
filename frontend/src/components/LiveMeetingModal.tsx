@@ -12,6 +12,10 @@ import { MDXEditor } from '@mdxeditor/editor';
 import '@mdxeditor/editor/style.css';
 import { READONLY_PLUGINS } from '../utils/markdownPlugins';
 import CreateFollowUpAgendaDialog from './CreateFollowUpAgendaDialog';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
+import { dateFnsLocale } from '../i18n/format';
+import { SESSION_NOTE_STORED_PREFIX } from '../utils/sessionNote';
 
 export { formatTimer } from '../utils/attendeeUtils';
 
@@ -40,28 +44,35 @@ export const getCardBackground = (att: any, index: number = 0): string => {
   return `linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(0, 0, 0, 0.25) 100%), ${color}`;
 };
 
+// Short date + time in the current UI language (de: 01.06.2026 10:00, en: 01/06/2026 10:00)
+const formatShortDateTime = (date: Date, separator = ' '): string => {
+  const locale = dateFnsLocale();
+  return `${format(date, 'P', { locale })}${separator}${format(date, 'p', { locale })}`;
+};
+
 export const formatDate = (dateInput?: string | Date) => {
-  if (!dateInput) return 'Unbekannt';
+  const t = i18n.t.bind(i18n);
+  if (!dateInput) return t('live.unknown');
   try {
     const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
-    if (isNaN(date.getTime())) return 'Unbekannt';
+    if (isNaN(date.getTime())) return t('live.unknown');
 
     const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
     if (diffSec < 60 && diffSec >= -5) {
-      return 'Jetzt online';
+      return t('live.lastSeen.online');
     }
     if (diffSec < 3600 && diffSec >= 60) {
       const mins = Math.floor(diffSec / 60);
-      return `Vor ${mins} Min.`;
+      return t('live.lastSeen.minutesAgo', { count: mins });
     }
     if (diffSec < 86400 && diffSec >= 3600) {
       const hours = Math.floor(diffSec / 3600);
-      return `Vor ${hours} Std.`;
+      return t('live.lastSeen.hoursAgo', { count: hours });
     }
 
-    return format(date, 'dd.MM.yyyy HH:mm');
+    return formatShortDateTime(date);
   } catch {
-    return 'Unbekannt';
+    return t('live.unknown');
   }
 };
 
@@ -106,8 +117,11 @@ export const calculateItemSeconds = (agenda: any, targetItem?: any, now: number 
   return base;
 };
 
-const plural = (count: number, singular: string, pluralForm: string): string =>
-  `${count} ${count === 1 ? singular : pluralForm}`;
+// Notes are stored with SESSION_NOTE_STORED_PREFIX; the display strips it. English prefixes are recognised as well.
+const NOTE_PREFIX_RE = /^📝\s*\*\*(Sitzungsnotiz \/ Beschluss|Meeting note \/ decision):\*\*\s*/;
+const isMeetingNote = (text?: string): boolean =>
+  !!text && (text.startsWith('📝') || text.includes('Sitzungsnotiz'));
+const stripNotePrefix = (text: string): string => text.replace(NOTE_PREFIX_RE, '');
 
 const hasValidDate = (dateInput?: string | Date): boolean => {
   if (!dateInput) return false;
@@ -140,7 +154,9 @@ const Panel: React.FC<{
 );
 
 // Avatar + details of a person card; empty fields (no email, unknown last seen) are omitted
-const PersonCardBody: React.FC<{ att: any; count: number }> = ({ att, count }) => (
+const PersonCardBody: React.FC<{ att: any; count: number }> = ({ att, count }) => {
+  const { t } = useTranslation();
+  return (
   <div className="flex flex-1 text-white p-3 sm:p-4 align-items-center">
     <div className="relative flex align-items-center justify-content-center border-right-1 border-white-alpha-30 pr-2 sm:pr-4 mr-2 sm:mr-4 flex-shrink-0">
       {att.avatarUrl ? (
@@ -172,7 +188,7 @@ const PersonCardBody: React.FC<{ att: any; count: number }> = ({ att, count }) =
       <div className="flex flex-column gap-1 text-xs sm:text-sm text-white-alpha-90">
         {att.email && (
           <div>
-            <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">E-Mail</strong>
+            <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">{t('live.personCard.email')}</strong>
             <a
               href={`mailto:${att.email}`}
               className="m-0 p-0 line-height-1 text-white-alpha-90 hover:text-yellow-300 flex align-items-center gap-1 font-semibold overflow-hidden text-overflow-ellipsis"
@@ -185,15 +201,15 @@ const PersonCardBody: React.FC<{ att: any; count: number }> = ({ att, count }) =
         )}
         {hasValidDate(att.lastSeen) && (
           <div>
-            <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">Zuletzt online</strong>
+            <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">{t('live.personCard.lastSeen')}</strong>
             <span className={`m-0 p-0 line-height-1 ${isUserOnline(att.lastSeen) ? 'text-green-300 font-bold' : ''}`}>
               {formatDate(att.lastSeen)}
             </span>
           </div>
         )}
         <div>
-          <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">Erstellte Punkte</strong>
-          <span className="m-0 p-0 line-height-1 font-bold text-yellow-300">{plural(count, 'Punkt', 'Punkte')}</span>
+          <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">{t('live.personCard.createdItems')}</strong>
+          <span className="m-0 p-0 line-height-1 font-bold text-yellow-300">{t('live.personCard.itemCount', { count })}</span>
         </div>
 
         {att.pinnedAchievements && att.pinnedAchievements.length > 0 && (
@@ -206,7 +222,8 @@ const PersonCardBody: React.FC<{ att: any; count: number }> = ({ att, count }) =
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
   visible,
@@ -218,6 +235,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
   onUpdateAgenda,
   onUpdateItems,
 }) => {
+  const { t } = useTranslation();
   const [phase, setPhase] = useState<LiveMeetingPhase>('intro');
   const [currentAttendeeIndex, setCurrentAttendeeIndex] = useState(0);
   const [currentItemIndex, setCurrentItemIndex] = useState(0);
@@ -612,38 +630,38 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
 
   // Protocol generator
   const generateProtocolMarkdown = () => {
-    let md = `# Sitzungsprotokoll: ${agenda?.title || 'Agenda'}\n\n`;
-    md += `- **Datum:** ${agenda?.date ? format(new Date(agenda.date), 'dd.MM.yyyy HH:mm') : 'Unbekannt'}\n`;
-    md += `- **Gesamtdauer:** ${formatTimer(sessionSeconds)}\n`;
-    md += `- **Anwesenheit:** ${presentCount} von ${totalAttendees} anwesend (${attendanceRate}%)\n\n`;
+    let md = `# ${t('live.protocol.heading', { title: agenda?.title || t('live.agendaFallback') })}\n\n`;
+    md += `- **${t('live.protocol.date')}:** ${agenda?.date ? formatShortDateTime(new Date(agenda.date)) : t('live.unknown')}\n`;
+    md += `- **${t('live.protocol.totalDuration')}:** ${formatTimer(sessionSeconds)}\n`;
+    md += `- **${t('live.protocol.attendance')}:** ${t('live.protocol.attendanceValue', { present: presentCount, total: totalAttendees, rate: attendanceRate })}\n\n`;
 
-    md += `## Teilnehmer\n`;
+    md += `## ${t('live.protocol.attendees')}\n`;
     localAttendees.forEach((att) => {
-      const statusLabel = att.attendanceStatus === 'present' ? 'Anwesend' : att.attendanceStatus === 'absent' ? 'Abwesend' : 'Unbestätigt';
+      const statusLabel = att.attendanceStatus === 'present' ? t('live.status.present') : att.attendanceStatus === 'absent' ? t('live.status.absent') : t('live.status.unconfirmed');
       md += `- ${att.name} (${statusLabel})\n`;
     });
     md += `\n`;
 
-    md += `## Tagesordnungspunkte (${completedItemsCount}/${totalItems} besprochen)\n\n`;
+    md += `## ${t('live.protocol.items', { done: completedItemsCount, total: totalItems })}\n\n`;
     localItems.forEach((it, idx) => {
-      const statusLabel = it.completed ? 'Besprochen' : 'Offen';
+      const statusLabel = it.completed ? t('live.status.discussed') : t('live.status.open');
       const durationStr = formatTimer(it.durationSeconds || 0);
-      md += `### TOP ${idx + 1}: ${it.title} [${statusLabel} | Dauer: ${durationStr}]\n`;
+      md += `### ${t('live.protocol.itemHeading', { n: idx + 1, title: it.title, status: statusLabel, duration: durationStr })}\n`;
       if (it.description) {
         md += `${it.description}\n\n`;
       }
-      const notes = (it.comments || []).filter((c: any) => c.text && (c.text.startsWith('📝') || c.text.includes('Sitzungsnotiz')));
+      const notes = (it.comments || []).filter((c: any) => isMeetingNote(c.text));
       if (notes.length > 0) {
-        md += `**Beschlüsse & Notizen:**\n`;
+        md += `**${t('live.protocol.notes')}**\n`;
         notes.forEach((n: any) => {
-          md += `- ${n.text.replace(/^📝\s*\*\*Sitzungsnotiz \/ Beschluss:\*\*\s*/, '')} (${n.author || 'Notiz'})\n`;
+          md += `- ${stripNotePrefix(n.text)} (${n.author || t('live.notes.authorFallback')})\n`;
         });
         md += `\n`;
       }
       if (it.poll && it.poll.options) {
-        md += `**Abstimmung:** ${it.poll.question || 'Umfrage'}\n`;
+        md += `**${t('live.protocol.poll')}** ${it.poll.question || t('live.protocol.pollFallback')}\n`;
         it.poll.options.forEach((opt: any) => {
-          md += `- ${opt.text}: ${plural(opt.votes?.length || 0, 'Stimme', 'Stimmen')}\n`;
+          md += `- ${opt.text}: ${t('live.votes', { count: opt.votes?.length || 0 })}\n`;
         });
         md += `\n`;
       }
@@ -670,7 +688,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Protokoll_${(agenda?.title || 'Sitzung').replace(/[^a-zA-Z0-9_-]/g, '_')}.md`;
+      link.download = `${t('live.protocol.filePrefix')}_${(agenda?.title || t('live.protocol.fileFallback')).replace(/[^a-zA-Z0-9_-]/g, '_')}.md`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -909,12 +927,12 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
     if (!quickNote.trim() || !currentItem) return;
     setIsSavingNote(true);
     try {
-      const noteAuthor = currentUser?.name || 'Moderator';
+      const noteAuthor = currentUser?.name || t('live.notes.defaultAuthor');
       const newComment = {
         id: `note_${Date.now()}`,
         author: noteAuthor,
         createdBy: currentUser?.id || currentUser?._id,
-        text: `📝 **Sitzungsnotiz / Beschluss:** ${quickNote.trim()}`,
+        text: `📝 **${SESSION_NOTE_STORED_PREFIX}** ${quickNote.trim()}`,
         createdAt: new Date().toISOString()
       };
 
@@ -990,7 +1008,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
           {/* Left: Icon & Title */}
           <div className="flex align-items-center gap-2 min-w-0">
             <i className="pi pi-play text-yellow-400 text-sm flex-shrink-0" />
-            <span className="font-bold text-yellow-400 text-xs sm:text-sm white-space-nowrap">Live</span>
+            <span className="font-bold text-yellow-400 text-xs sm:text-sm white-space-nowrap">{t('live.topbar.live')}</span>
             {agenda?.title && (
               <span className="text-gray-200 text-xs sm:text-sm font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis hidden sm:inline" style={{ maxWidth: '18rem' }}>
                 {agenda.title}
@@ -1004,33 +1022,33 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
               <div
                 className="flex align-items-center gap-1 px-2 py-1 border-round-xl text-xs font-bold text-red-200 animate-pulse"
                 style={{ backgroundColor: 'rgba(127, 29, 29, 0.8)', border: '1px solid #ef4444' }}
-                title="Sitzung ist aktuell pausiert"
+                title={t('live.topbar.pausedTitle')}
                 data-testid="paused-indicator"
               >
                 <i className="pi pi-pause text-red-300 text-xs" />
-                <span className="text-3xs sm:text-xs">PAUSIERT</span>
+                <span className="text-3xs sm:text-xs">{t('live.topbar.paused')}</span>
               </div>
             )}
 
             {phase === 'agenda_items' && (
               <div
                 className="flex align-items-center gap-1 sm:gap-2 px-2 py-1 border-round-xl bg-black-alpha-40 font-mono font-bold text-xs sm:text-sm"
-                title="Dauer für aktuellen Agendapunkt (TOP)"
+                title={t('live.topbar.itemTimerTitle')}
                 data-testid="item-timer-display"
               >
                 <i className="pi pi-check-square text-blue-400 text-xs sm:text-sm" />
-                <small className="live-timer-label">TOP</small>
+                <small className="live-timer-label">{t('live.topbar.itemTimerLabel')}</small>
                 <span className="text-blue-200">{formatTimer(itemSeconds)}</span>
               </div>
             )}
 
             <div
               className="flex align-items-center gap-1 sm:gap-2 px-2 py-1 border-round-xl bg-black-alpha-40 font-mono font-bold text-xs sm:text-sm text-white"
-              title="Gesamte Sitzungsdauer"
+              title={t('live.topbar.sessionTimerTitle')}
               data-testid="session-timer-display"
             >
               <i className="pi pi-clock text-yellow-400 text-xs sm:text-sm" />
-              <small className="live-timer-label">Gesamt</small>
+              <small className="live-timer-label">{t('live.topbar.sessionTimerLabel')}</small>
               <span>{formatTimer(sessionSeconds)}</span>
             </div>
           </div>
@@ -1040,10 +1058,10 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
             {wakeLockActive && (
               <span
                 className="text-yellow-400 text-xs hidden md:flex align-items-center gap-1 font-semibold"
-                title="Bildschirm bleibt aktiv (WakeLock aktiv)"
+                title={t('live.topbar.wakeLockTitle')}
               >
                 <i className="pi pi-sun text-sm" />
-                <span>Aktiv</span>
+                <span>{t('live.topbar.wakeLockLabel')}</span>
               </span>
             )}
             <Button
@@ -1054,8 +1072,8 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
               className="text-gray-300 hover:text-yellow-400"
               style={{ width: '2.2rem', height: '2.2rem' }}
               onClick={() => handleCloseMeeting('in_progress')}
-              title="Sitzungsmodus verlassen"
-              aria-label="Sitzungsmodus verlassen"
+              title={t('live.topbar.exit')}
+              aria-label={t('live.topbar.exit')}
               data-testid="close-live-meeting-btn"
             />
           </div>
@@ -1082,7 +1100,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                 className="text-3xl sm:text-5xl font-bold m-0 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600 line-height-2 word-break-break-word"
                 style={{ filter: 'drop-shadow(3px 3px 0px #000)', paddingBottom: '0.1em' }}
               >
-                {agenda?.title || 'Agenda'}
+                {agenda?.title || t('live.agendaFallback')}
               </h1>
             </Panel>
 
@@ -1092,13 +1110,13 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                 <span className="text-white text-base sm:text-lg">
                   {(() => {
                     try {
-                      return format(new Date(agenda.date), 'dd.MM.yyyy · HH:mm');
+                      return formatShortDateTime(new Date(agenda.date), ' · ');
                     } catch {
                       return agenda.date;
                     }
                   })()}
                 </span>,
-                'Datum'
+                t('live.intro.date')
               )}
               {agenda?.location?.name && (
                 <div className="comic-panel-dark px-3 sm:px-4 py-3 flex align-items-center gap-3 min-w-0">
@@ -1107,19 +1125,19 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                     <span className="text-white text-base sm:text-lg font-bold white-space-nowrap overflow-hidden text-overflow-ellipsis" title={agenda.location.name}>
                       {agenda.location.name}
                     </span>
-                    <span className="text-xs text-gray-300 font-bold uppercase">Ort</span>
+                    <span className="text-xs text-gray-300 font-bold uppercase">{t('live.intro.location')}</span>
                   </div>
                 </div>
               )}
-              {renderStatTile('pi pi-users', totalAttendees, 'Teilnehmer')}
-              {renderStatTile('pi pi-list', totalItems, 'Agendapunkte')}
+              {renderStatTile('pi pi-users', totalAttendees, t('live.intro.attendees'))}
+              {renderStatTile('pi pi-list', totalItems, t('live.intro.items'))}
             </div>
 
             <Panel>
               <div className="flex flex-column sm:flex-row align-items-stretch gap-3">
                 {totalAttendees > 0 ? (
                   <Button
-                    label="Anwesenheit prüfen"
+                    label={t('live.intro.checkAttendance')}
                     icon="pi pi-users"
                     className="comic-button-success flex-1 py-3 text-base sm:text-lg font-bold flex align-items-center justify-content-center gap-2"
                     onClick={() => {
@@ -1135,7 +1153,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                   />
                 ) : (
                   <Button
-                    label="Tagesordnung starten"
+                    label={t('live.intro.startAgenda')}
                     icon="pi pi-list"
                     className="comic-button-success flex-1 py-3 text-base sm:text-lg font-bold flex align-items-center justify-content-center gap-2"
                     onClick={() => handleStartAgendaItems(0)}
@@ -1145,12 +1163,12 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
 
                 {totalAttendees > 0 && (
                   <Button
-                    label="Direkt zu Punkten"
+                    label={t('live.intro.skipToItems')}
                     icon="pi pi-arrow-right"
                     iconPos="right"
                     className="comic-button-secondary flex-1 py-3 text-base sm:text-lg font-bold flex align-items-center justify-content-center gap-2"
                     onClick={() => handleStartAgendaItems(0)}
-                    title="Anwesenheitsprüfung überspringen und direkt zu Agendapunkten"
+                    title={t('live.intro.skipToItemsTitle')}
                     data-testid="start-items-direct-btn"
                   />
                 )}
@@ -1165,11 +1183,11 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
         {phase === 'roll_call_step' && (
           <div className="w-full flex flex-column gap-3 my-auto mx-auto" style={{ maxWidth: '560px' }}>
             <Panel
-              title="Anwesenheitsabfrage"
+              title={t('live.rollCall.title')}
               icon="pi pi-users"
               aside={
                 <span className="text-xs font-bold text-white">
-                  Person {currentAttendeeIndex + 1} von {totalAttendees}
+                  {t('live.rollCall.progress', { current: currentAttendeeIndex + 1, total: totalAttendees })}
                 </span>
               }
             >
@@ -1200,7 +1218,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
               </div>
             ) : (
               <Panel>
-                <p className="text-gray-400 m-0">Kein Teilnehmer ausgewählt.</p>
+                <p className="text-gray-400 m-0">{t('live.rollCall.noAttendee')}</p>
               </Panel>
             )}
 
@@ -1208,7 +1226,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
               {currentAttendee && (
                 <div className="flex flex-column sm:flex-row align-items-stretch gap-3">
                   <Button
-                    label="Anwesend"
+                    label={t('live.rollCall.present')}
                     icon="pi pi-check text-xl"
                     className="comic-button-success flex-1 py-3 text-lg font-bold flex align-items-center justify-content-center gap-2"
                     style={{ minHeight: '3.5rem' }}
@@ -1216,7 +1234,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                     data-testid="attendance-present-btn"
                   />
                   <Button
-                    label="Abwesend"
+                    label={t('live.rollCall.absent')}
                     icon="pi pi-times text-xl"
                     className="comic-button-danger flex-1 py-3 text-lg font-bold flex align-items-center justify-content-center gap-2"
                     style={{ minHeight: '3.5rem' }}
@@ -1228,7 +1246,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
 
               <div className="flex align-items-center justify-content-between w-full gap-2 flex-wrap">
                 <Button
-                  label="Zurück"
+                  label={t('live.rollCall.back')}
                   icon="pi pi-chevron-left"
                   text
                   size="small"
@@ -1237,7 +1255,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                   className="text-gray-300 hover:text-white"
                 />
                 <Button
-                  label="Überspringen"
+                  label={t('live.rollCall.skip')}
                   icon="pi pi-chevron-right"
                   iconPos="right"
                   text
@@ -1246,7 +1264,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                   className="text-gray-300 hover:text-yellow-400"
                 />
                 <Button
-                  label="Gesamtübersicht"
+                  label={t('live.rollCall.overview')}
                   icon="pi pi-list"
                   text
                   size="small"
@@ -1273,10 +1291,10 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
             <Panel className="flex flex-column md:flex-row align-items-start md:align-items-center justify-content-between gap-3">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-bold m-0 text-yellow-400" style={{ textShadow: '2px 2px 0 #000' }}>
-                  Anwesenheits-Übersicht
+                  {t('live.rollCallSummary.title')}
                 </h2>
                 <span className="text-xs sm:text-sm text-gray-300">
-                  Status einer Person über die Buttons auf ihrer Karte anpassen.
+                  {t('live.rollCallSummary.hint')}
                 </span>
               </div>
 
@@ -1286,20 +1304,20 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                   style={{ backgroundColor: 'rgba(22, 163, 74, 0.25)', border: '1px solid #16a34a' }}
                 >
                   <i className="pi pi-check-circle" />
-                  {presentCount} Anwesend
+                  {t('live.rollCallSummary.presentCount', { count: presentCount })}
                 </span>
                 <span
                   className="px-3 py-1 border-round-xl text-xs font-bold text-red-300 flex align-items-center gap-1"
                   style={{ backgroundColor: 'rgba(220, 38, 38, 0.25)', border: '1px solid #dc2626' }}
                 >
                   <i className="pi pi-times-circle" />
-                  {absentCount} Abwesend
+                  {t('live.rollCallSummary.absentCount', { count: absentCount })}
                 </span>
                 <span
                   className="px-3 py-1 border-round-xl text-xs font-bold text-yellow-300 flex align-items-center gap-1"
                   style={{ backgroundColor: 'rgba(234, 179, 8, 0.2)', border: '1px solid #eab308' }}
                 >
-                  Quote: {attendanceRate}%
+                  {t('live.rollCallSummary.rate', { rate: attendanceRate })}
                 </span>
               </div>
             </Panel>
@@ -1343,12 +1361,12 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                             backgroundColor: isPresent ? '#22c55e' : isAbsent ? '#ef4444' : '#9ca3af'
                           }}
                         />
-                        {isPresent ? 'Anwesend' : isAbsent ? 'Abwesend' : 'Unbestätigt'}
+                        {isPresent ? t('live.status.present') : isAbsent ? t('live.status.absent') : t('live.status.unconfirmed')}
                       </span>
                       <div className="flex align-items-center gap-1">
                         <Button
                           icon="pi pi-check"
-                          label="Hier"
+                          label={t('live.rollCallSummary.here')}
                           size="small"
                           className={
                             isPresent
@@ -1360,7 +1378,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                         />
                         <Button
                           icon="pi pi-times"
-                          label="Fehlt"
+                          label={t('live.rollCallSummary.missing')}
                           size="small"
                           className={
                             isAbsent
@@ -1380,7 +1398,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
             <Panel className="live-controls-sticky">
               <div className="flex flex-column-reverse sm:flex-row align-items-stretch sm:align-items-center justify-content-between gap-3">
                 <Button
-                  label="Erneut Schritt-für-Schritt"
+                  label={t('live.rollCallSummary.restartStepByStep')}
                   icon="pi pi-refresh"
                   className="comic-button-secondary text-xs sm:text-sm font-bold"
                   onClick={() => {
@@ -1394,7 +1412,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                   }}
                 />
                 <Button
-                  label="Tagesordnung starten"
+                  label={t('live.rollCallSummary.startAgenda')}
                   icon="pi pi-arrow-right"
                   iconPos="right"
                   className="comic-button-success px-4 py-3 text-base sm:text-lg font-bold flex align-items-center justify-content-center gap-2"
@@ -1414,10 +1432,10 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
             {totalItems === 0 ? (
               <Panel className="text-center my-auto">
                 <i className="pi pi-folder-open text-gray-500 text-5xl mb-3" />
-                <h2 className="text-2xl font-bold text-white mb-2">Keine Agendapunkte vorhanden</h2>
-                <p className="text-gray-300 mb-4">Füge in der Hauptansicht Agendapunkte hinzu, um sie hier durchzugehen.</p>
+                <h2 className="text-2xl font-bold text-white mb-2">{t('live.items.emptyTitle')}</h2>
+                <p className="text-gray-300 mb-4">{t('live.items.emptyHint')}</p>
                 <Button
-                  label="Sitzung beenden"
+                  label={t('live.items.endSession')}
                   icon="pi pi-check"
                   className="comic-button-success"
                   onClick={() => {
@@ -1433,8 +1451,8 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
               <>
                 {(() => {
                   const currentComments = currentItem.comments || [];
-                  const notes = currentComments.filter((c: any) => c.text && (c.text.startsWith('📝') || c.text.includes('Sitzungsnotiz')));
-                  const regularComments = currentComments.filter((c: any) => !c.text || (!c.text.startsWith('📝') && !c.text.includes('Sitzungsnotiz')));
+                  const notes = currentComments.filter((c: any) => isMeetingNote(c.text));
+                  const regularComments = currentComments.filter((c: any) => !isMeetingNote(c.text));
                   const hasPoll = !!(currentItem.poll && currentItem.poll.options && currentItem.poll.options.length > 0);
                   const hasRightColumn = hasPoll || regularComments.length > 0;
                   const upvotes: string[] = currentItem.upvotes || [];
@@ -1447,17 +1465,17 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                           <div className="flex align-items-center justify-content-between gap-2">
                             <div className="flex align-items-center gap-2">
                               <span className="text-xs sm:text-sm font-bold text-yellow-400 font-mono">
-                                TOP {currentItemIndex + 1} von {totalItems}
+                                {t('live.items.position', { current: currentItemIndex + 1, total: totalItems })}
                               </span>
                               {currentItem.completed && (
                                 <span className="text-green-400 text-xs font-bold flex align-items-center gap-1">
-                                  <i className="pi pi-check" /> Besprochen
+                                  <i className="pi pi-check" /> {t('live.items.discussed')}
                                 </span>
                               )}
                             </div>
                             <div className="flex align-items-center gap-2">
                               <Button
-                                label="Alle TOPs"
+                                label={t('live.items.allItems')}
                                 icon="pi pi-list"
                                 className="comic-button-secondary text-xs p-button-sm flex align-items-center gap-1"
                                 onClick={() => setShowItemDrawer(true)}
@@ -1472,7 +1490,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                                 }
                                 style={{ width: '2.2rem', height: '2.2rem' }}
                                 onClick={handleTogglePinCurrentItem}
-                                title={currentItem.pinned ? 'Anheftung lösen' : 'TOP anheften'}
+                                title={currentItem.pinned ? t('live.items.unpin') : t('live.items.pin')}
                                 data-testid="toggle-pin-item-btn"
                               />
                             </div>
@@ -1499,14 +1517,14 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                             <span
                               className={`flex align-items-center ${hasLiked ? 'text-yellow-400' : 'text-gray-400 hover:text-white'} cursor-pointer`}
                               onClick={handleToggleLikeCurrentItem}
-                              title={hasLiked ? 'Like zurücknehmen' : 'Diesen TOP liken'}
+                              title={hasLiked ? t('live.items.unlike') : t('live.items.like')}
                               data-testid="item-likes-indicator"
                             >
                               <i className={`text-base ${hasLiked || upvotes.length > 0 ? 'pi pi-thumbs-up-fill text-yellow-400' : 'pi pi-thumbs-up'}`} />
                             </span>
                             {upvotes.length > 0 ? (
                               <>
-                                <span className="font-bold">Daumen hoch von:</span>
+                                <span className="font-bold">{t('live.items.likedBy')}</span>
                                 {upvotes.map((voterId: string) => {
                                   const att = attendees.find(
                                     (a: any) =>
@@ -1525,7 +1543,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                                 })}
                               </>
                             ) : (
-                              <span className="text-gray-400">Noch keine Likes</span>
+                              <span className="text-gray-400">{t('live.items.noLikes')}</span>
                             )}
                           </div>
 
@@ -1540,18 +1558,18 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                                 />
                               </div>
                             ) : (
-                              <div className="text-gray-400 text-xs italic">Keine zusätzliche Beschreibung vorhanden.</div>
+                              <div className="text-gray-400 text-xs italic">{t('live.items.noDescription')}</div>
                             )}
                           </div>
 
                           {(currentItem.imageUrl || (currentItem.imageUrls && currentItem.imageUrls.length > 0)) && (
                             <div className="flex flex-column gap-2">
-                              <span className="text-xs font-bold text-yellow-400 uppercase">Anhänge & Bilder</span>
+                              <span className="text-xs font-bold text-yellow-400 uppercase">{t('live.items.attachments')}</span>
                               <div className="flex flex-wrap gap-2">
                                 {currentItem.imageUrl && (
                                   <img
                                     src={currentItem.imageUrl}
-                                    alt="TOP Anhang"
+                                    alt={t('live.items.attachmentAlt')}
                                     className="border-round-xl object-contain max-h-16rem max-w-full"
                                     style={{ border: '2px solid #000', boxShadow: '2px 2px 0 #000' }}
                                   />
@@ -1560,7 +1578,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                                   <img
                                     key={imgIdx}
                                     src={imgUrl}
-                                    alt={`TOP Anhang ${imgIdx + 1}`}
+                                    alt={t('live.items.attachmentAltNumbered', { n: imgIdx + 1 })}
                                     className="border-round-xl object-contain max-h-16rem max-w-full"
                                     style={{ border: '2px solid #000', boxShadow: '2px 2px 0 #000' }}
                                   />
@@ -1570,19 +1588,19 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                           )}
                         </Panel>
 
-                        <Panel title="Sitzungsbeschluss / Notiz" icon="pi pi-pencil" className="flex flex-column gap-3">
+                        <Panel title={t('live.notes.panelTitle')} icon="pi pi-pencil" className="flex flex-column gap-3">
                           {notes.length > 0 && (
                             <div className="flex flex-column gap-2">
                               <span className="text-xs font-bold text-gray-300 flex align-items-center gap-1">
-                                <i className="pi pi-book" /> Protokollierte Notizen / Beschlüsse ({notes.length}):
+                                <i className="pi pi-book" /> {t('live.notes.logged', { count: notes.length })}
                               </span>
                               {notes.map((n: any, nIdx: number) => (
                                 <div key={n.id || nIdx} className="text-xs text-gray-200 bg-gray-900 p-2 border-round flex flex-column gap-1" style={{ border: '2px solid #000' }}>
                                   <div className="flex align-items-center justify-content-between">
-                                    <span className="font-bold text-yellow-300">{n.author || 'Notiz'}</span>
+                                    <span className="font-bold text-yellow-300">{n.author || t('live.notes.authorFallback')}</span>
                                     <span className="text-gray-500 text-3xs">{formatDate(n.createdAt)}</span>
                                   </div>
-                                  <span className="white-space-pre-wrap">{n.text.replace(/^📝\s*\*\*Sitzungsnotiz \/ Beschluss:\*\*\s*/, '')}</span>
+                                  <span className="white-space-pre-wrap">{stripNotePrefix(n.text)}</span>
                                 </div>
                               ))}
                             </div>
@@ -1591,7 +1609,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                             <InputTextarea
                               value={quickNote}
                               onChange={(e) => setQuickNote(e.target.value)}
-                              placeholder="Kurzen Beschluss oder Notiz zu diesem TOP notieren..."
+                              placeholder={t('live.notes.placeholder')}
                               rows={2}
                               autoResize={false}
                               className="w-full text-sm bg-gray-900 text-white font-medium"
@@ -1599,12 +1617,12 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                             />
                             <Button
                               icon="pi pi-check"
-                              label="Speichern"
+                              label={t('live.notes.save')}
                               className="comic-button-success p-button-sm text-xs font-bold flex-shrink-0 align-self-end py-2 px-3"
                               disabled={!quickNote.trim() || isSavingNote}
                               loading={isSavingNote}
                               onClick={handleAddQuickNote}
-                              aria-label="Notiz speichern"
+                              aria-label={t('live.notes.saveAria')}
                             />
                           </div>
                         </Panel>
@@ -1614,7 +1632,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                       {hasRightColumn && (
                         <div className="flex flex-column gap-3 min-w-0 w-full md:w-5 flex-shrink-0">
                           {hasPoll && (
-                            <Panel title={currentItem.poll.question || 'Abstimmung'} icon="pi pi-chart-bar">
+                            <Panel title={currentItem.poll.question || t('live.items.pollFallback')} icon="pi pi-chart-bar">
                               <div className="flex flex-column gap-2">
                                 {currentItem.poll.options.map((opt: any, optIdx: number) => {
                                   const votesCount = opt.votes?.length || 0;
@@ -1628,7 +1646,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                                     <div key={opt.id || optIdx} className="flex flex-column gap-1">
                                       <div className="flex justify-content-between gap-2 text-xs font-bold">
                                         <span className="text-gray-200">{opt.text}</span>
-                                        <span className="text-yellow-400 white-space-nowrap">{plural(votesCount, 'Stimme', 'Stimmen')} ({percentage}%)</span>
+                                        <span className="text-yellow-400 white-space-nowrap">{t('live.votes', { count: votesCount })} ({percentage}%)</span>
                                       </div>
                                       <ProgressBar
                                         value={percentage}
@@ -1643,7 +1661,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                           )}
 
                           {regularComments.length > 0 && (
-                            <Panel title={`Kommentare (${regularComments.length})`} icon="pi pi-comments">
+                            <Panel title={t('live.items.comments', { count: regularComments.length })} icon="pi pi-comments">
                               <div className="flex flex-column">
                                 {regularComments.map((comment: any, cIdx: number) => (
                                   <div
@@ -1652,7 +1670,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                                   >
                                     <div className="flex align-items-center justify-content-between gap-2">
                                       <PersonChip
-                                        name={comment.author || 'Teilnehmer'}
+                                        name={comment.author || t('live.items.commentAuthorFallback')}
                                         color={getAttendeeColor(attendees, comment.createdBy || comment.author).color}
                                         size="sm"
                                       />
@@ -1690,13 +1708,13 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                 <div className="comic-panel-dark p-2 sm:p-3 live-controls-sticky mt-auto" data-testid="live-item-controls">
                   <div className="flex align-items-center gap-2 flex-wrap live-controls-row">
                     <Button
-                      label="Vorheriger TOP"
+                      label={t('live.controls.prev')}
                       icon="pi pi-chevron-left"
                       className="comic-button-secondary text-xs sm:text-sm font-bold live-btn-compact"
                       disabled={currentItemIndex === 0}
                       onClick={handlePrevItem}
-                      aria-label="Vorheriger TOP"
-                      title="Vorheriger TOP"
+                      aria-label={t('live.controls.prev')}
+                      title={t('live.controls.prev')}
                       data-testid="prev-top-btn"
                     />
 
@@ -1704,28 +1722,28 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
 
                     {currentItemIndex + 1 < totalItems && (
                       <Button
-                        label="Überspringen"
+                        label={t('live.controls.skip')}
                         icon="pi pi-forward"
                         className="comic-button-secondary text-xs sm:text-sm font-bold live-btn-compact"
                         onClick={() => handleNextItem(false)}
-                        aria-label="Überspringen"
-                        title="Zum nächsten Punkt wechseln ohne diesen als erledigt abzuhaken"
+                        aria-label={t('live.controls.skip')}
+                        title={t('live.controls.skipTitle')}
                         data-testid="skip-top-btn"
                       />
                     )}
 
                     <Button
-                      label={isSessionRunning ? 'Pause' : 'Fortsetzen'}
+                      label={isSessionRunning ? t('live.controls.pause') : t('live.controls.resume')}
                       icon={isSessionRunning ? 'pi pi-pause' : 'pi pi-play'}
                       className={`${isSessionRunning ? 'comic-button-secondary' : 'comic-button-warning'} text-xs sm:text-sm font-bold live-btn-compact`}
                       onClick={handleTogglePause}
-                      aria-label={isSessionRunning ? 'Pause' : 'Fortsetzen'}
-                      title={isSessionRunning ? 'Sitzung pausieren (beide Timer anhalten)' : 'Sitzung fortsetzen (beide Timer starten)'}
+                      aria-label={isSessionRunning ? t('live.controls.pause') : t('live.controls.resume')}
+                      title={isSessionRunning ? t('live.controls.pauseTitle') : t('live.controls.resumeTitle')}
                       data-testid="toggle-session-timer-btn"
                     />
 
                     <Button
-                      label={currentItemIndex + 1 < totalItems ? 'Abhaken & Weiter' : 'Abhaken & Beenden'}
+                      label={currentItemIndex + 1 < totalItems ? t('live.controls.completeNext') : t('live.controls.completeFinish')}
                       icon="pi pi-check"
                       iconPos="right"
                       className="comic-button-success text-sm font-bold justify-content-center live-primary-action"
@@ -1739,7 +1757,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
 
             {/* Quick-Jump Drawer Dialog for all TOPs */}
             <Dialog
-              header="Alle Agendapunkte (TOPs)"
+              header={t('live.drawer.title')}
               visible={showItemDrawer}
               onHide={() => setShowItemDrawer(false)}
               style={{ width: '90vw', maxWidth: '520px' }}
@@ -1767,7 +1785,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                     </div>
                     <div className="flex align-items-center gap-2 flex-shrink-0">
                       {item.pinned && (
-                        <i className={`mdi mdi-pin text-sm ${idx === currentItemIndex ? 'text-black' : 'text-yellow-400'}`} title="Angeheftet" />
+                        <i className={`mdi mdi-pin text-sm ${idx === currentItemIndex ? 'text-black' : 'text-yellow-400'}`} title={t('live.drawer.pinned')} />
                       )}
                       {item.upvotes && item.upvotes.length > 0 && (
                         <span className={`text-2xs font-bold px-1.5 py-0.5 border-round flex align-items-center gap-1 ${idx === currentItemIndex ? 'bg-black text-yellow-400' : 'bg-gray-800 text-red-400'}`}>
@@ -1802,32 +1820,32 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                 className="text-2xl sm:text-4xl font-bold m-0 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600 line-height-2"
                 style={{ filter: 'drop-shadow(3px 3px 0px #000)' }}
               >
-                Sitzung abgeschlossen!
+                {t('live.summary.title')}
               </h1>
               <p className="text-gray-300 text-sm sm:text-base m-0">
-                Alle Agendapunkte und Anwesenheitsdaten wurden erfasst und gespeichert.
+                {t('live.summary.subtitle')}
               </p>
             </Panel>
 
             <div style={tileGridStyle}>
-              {renderStatTile('pi pi-clock', <span className="font-mono">{formatTimer(sessionSeconds)}</span>, 'Sitzungsdauer')}
-              {renderStatTile('pi pi-check-square', `${completedItemsCount}/${totalItems}`, 'Besprochen', 'text-green-400')}
-              {renderStatTile('pi pi-users', `${presentCount}/${totalAttendees}`, `Anwesend (${attendanceRate}%)`, 'text-blue-300')}
+              {renderStatTile('pi pi-clock', <span className="font-mono">{formatTimer(sessionSeconds)}</span>, t('live.summary.duration'))}
+              {renderStatTile('pi pi-check-square', `${completedItemsCount}/${totalItems}`, t('live.summary.discussed'), 'text-green-400')}
+              {renderStatTile('pi pi-users', `${presentCount}/${totalAttendees}`, t('live.summary.presentRate', { rate: attendanceRate }), 'text-blue-300')}
             </div>
 
             <Panel
-              title="Besprechungsdauer je Agendapunkt"
+              title={t('live.summary.perItemTitle')}
               icon="pi pi-table"
-              aside={<span className="text-2xs text-gray-400 font-mono">Summe: {formatTimer(sessionSeconds)}</span>}
+              aside={<span className="text-2xs text-gray-400 font-mono">{t('live.summary.total', { time: formatTimer(sessionSeconds) })}</span>}
             >
               <div className="overflow-x-auto">
                 <table className="w-full text-xs sm:text-sm text-gray-200" style={{ borderCollapse: 'collapse' }}>
                   <thead>
                     <tr className="border-bottom-1 border-gray-700 text-gray-400 font-bold">
-                      <th className="py-2 px-2 text-left">TOP</th>
-                      <th className="py-2 px-2 text-left">Titel</th>
-                      <th className="py-2 px-2 text-center">Status</th>
-                      <th className="py-2 px-2 text-right">Dauer</th>
+                      <th className="py-2 px-2 text-left">{t('live.summary.colItem')}</th>
+                      <th className="py-2 px-2 text-left">{t('live.summary.colTitle')}</th>
+                      <th className="py-2 px-2 text-center">{t('live.summary.colStatus')}</th>
+                      <th className="py-2 px-2 text-right">{t('live.summary.colDuration')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1838,10 +1856,10 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                         <td className="py-2 px-2 text-center white-space-nowrap">
                           {it.completed ? (
                             <span className="text-green-400 font-bold inline-flex align-items-center gap-1">
-                              <i className="pi pi-check text-xs" /> Besprochen
+                              <i className="pi pi-check text-xs" /> {t('live.status.discussed')}
                             </span>
                           ) : (
-                            <span className="text-gray-400">Offen</span>
+                            <span className="text-gray-400">{t('live.status.open')}</span>
                           )}
                         </td>
                         <td className="py-2 px-2 text-right font-mono font-bold text-yellow-400">
@@ -1857,45 +1875,45 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
             <Panel className="flex flex-column gap-3">
               <div className="flex align-items-center justify-content-center gap-2 sm:gap-3 flex-wrap">
                 <Button
-                  label={copiedProtocol ? 'Protokoll kopiert!' : 'Protokoll kopieren'}
+                  label={copiedProtocol ? t('live.summary.copied') : t('live.summary.copy')}
                   icon={copiedProtocol ? 'pi pi-check text-green-400' : 'pi pi-copy'}
                   className="comic-button-secondary text-xs sm:text-sm font-bold py-2 px-3"
                   onClick={handleCopyProtocol}
-                  title="Sitzungsprotokoll in die Zwischenablage kopieren"
+                  title={t('live.summary.copyTitle')}
                   data-testid="copy-protocol-btn"
                 />
                 <Button
-                  label="Protokoll (.md) herunterladen"
+                  label={t('live.summary.download')}
                   icon="pi pi-download"
                   className="comic-button-secondary text-xs sm:text-sm font-bold py-2 px-3"
                   onClick={handleDownloadProtocol}
-                  title="Sitzungsprotokoll als Markdown-Datei herunterladen"
+                  title={t('live.summary.downloadTitle')}
                   data-testid="download-protocol-btn"
                 />
                 <Button
-                  label="Neue Agenda vorbereiten"
+                  label={t('live.summary.followUp')}
                   icon="pi pi-plus-circle"
                   className="comic-button-secondary text-xs sm:text-sm font-bold py-2 px-3"
                   onClick={() => setShowFollowUpDialog(true)}
-                  title="Neue Agenda mit den Personen und den gepinnten Punkten erstellen"
+                  title={t('live.summary.followUpTitle')}
                   data-testid="create-follow-up-agenda-btn"
                 />
               </div>
               <div className="flex flex-column sm:flex-row align-items-stretch gap-3">
                 <Button
-                  label="Zurück zur Agenda"
+                  label={t('live.summary.back')}
                   icon="pi pi-arrow-left"
                   className="comic-button-secondary flex-1 py-3 text-sm font-bold flex align-items-center justify-content-center gap-2"
                   onClick={() => handleCloseMeeting('in_progress')}
-                  title="Zurückkehren - Sitzung kann später fortgesetzt werden"
+                  title={t('live.summary.backTitle')}
                   data-testid="return-from-meeting-btn"
                 />
                 <Button
-                  label="Sitzung endgültig abschließen"
+                  label={t('live.summary.finish')}
                   icon="pi pi-check"
                   className="comic-button-success flex-1 py-3 text-sm font-bold flex align-items-center justify-content-center gap-2"
                   onClick={() => handleCloseMeeting('completed')}
-                  title="Sitzung beenden und abschließen"
+                  title={t('live.summary.finishTitle')}
                   data-testid="finish-live-meeting-btn"
                 />
               </div>

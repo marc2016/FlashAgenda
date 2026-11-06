@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
+import { useTranslation } from 'react-i18next';
 import '../utils/leafletSetup';
 
 interface AgendaMiniMapProps {
@@ -23,6 +24,7 @@ function InvalidateSizeOnMount() {
  * The Leaflet map is only mounted once the card scrolls near the viewport.
  */
 export default function AgendaMiniMap({ location, height = 120 }: AgendaMiniMapProps) {
+  const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const hasLocation = !!location && typeof location.lat === 'number' && typeof location.lng === 'number';
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
@@ -61,7 +63,7 @@ export default function AgendaMiniMap({ location, height = 120 }: AgendaMiniMapP
       data-testid="agenda-card-map"
       className="agenda-card-map"
       style={{ height }}
-      aria-label={location!.name ? `Karte: ${location!.name}` : 'Karte'}
+      aria-label={location!.name ? t('agenda.miniMap.labelWithName', { name: location!.name }) : t('agenda.miniMap.label')}
     >
       {visible && (
         <MapContainer

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
+import { useTranslation } from 'react-i18next';
 import { PersonChip, getAttendeeColor } from './PersonChip';
 
 interface TransferItemModalProps {
@@ -26,6 +27,7 @@ export const TransferItemModal: React.FC<TransferItemModalProps> = ({
   const [search, setSearch] = useState('');
   const [selectedAttendee, setSelectedAttendee] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
+  const { t } = useTranslation();
 
   // Filter out current user from candidate list
   const candidateAttendees = useMemo(() => {
@@ -69,7 +71,7 @@ export const TransferItemModal: React.FC<TransferItemModalProps> = ({
       header={
         <div className="flex align-items-center gap-2">
           <i className="pi pi-share-alt text-yellow-400 text-xl font-bold" />
-          <span className="font-bold text-white text-lg">Agendapunkt übertragen</span>
+          <span className="font-bold text-white text-lg">{t('timeline.transfer.title')}</span>
         </div>
       }
       style={{ width: '95vw', maxWidth: '480px' }}
@@ -79,14 +81,14 @@ export const TransferItemModal: React.FC<TransferItemModalProps> = ({
     >
       <div className="flex flex-column gap-3 pt-2">
         <div>
-          <span className="text-xs text-gray-400">Ausgewählter Agendapunkt:</span>
+          <span className="text-xs text-gray-400">{t('timeline.transfer.selectedItem')}</span>
           <div className="font-bold text-white text-base mt-1 word-break-break-word">
-            „{itemTitle}“
+            {t('timeline.transfer.quotedTitle', { title: itemTitle })}
           </div>
         </div>
 
         <p className="text-gray-300 text-sm m-0">
-          Wähle eine Person aus, an die du diesen Punkt übertragen möchtest. Der Empfänger erhält eine Benachrichtigung und kann die Übernahme bestätigen:
+          {t('timeline.transfer.intro')}
         </p>
 
         {candidateAttendees.length > 5 && (
@@ -95,7 +97,7 @@ export const TransferItemModal: React.FC<TransferItemModalProps> = ({
             <InputText
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Teilnehmer suchen..."
+              placeholder={t('timeline.transfer.searchPlaceholder')}
               className="p-inputtext-sm"
             />
           </div>
@@ -103,7 +105,7 @@ export const TransferItemModal: React.FC<TransferItemModalProps> = ({
 
         {candidateAttendees.length === 0 ? (
           <div className="text-center p-3 text-gray-400 border-1 border-dashed border-gray-700 border-round">
-            Keine weiteren Teilnehmer in dieser Agenda vorhanden.
+            {t('timeline.transfer.noAttendees')}
           </div>
         ) : (
           <div className="flex flex-column gap-2 max-h-20rem overflow-y-auto pr-1">
@@ -147,7 +149,7 @@ export const TransferItemModal: React.FC<TransferItemModalProps> = ({
 
         <div className="flex justify-content-end gap-2 mt-2">
           <Button
-            label="Abbrechen"
+            label={t('timeline.transfer.cancel')}
             icon="pi pi-times"
             text
             className="p-button-secondary font-bold text-sm"
@@ -157,7 +159,7 @@ export const TransferItemModal: React.FC<TransferItemModalProps> = ({
             }}
           />
           <Button
-            label="Übertragen"
+            label={t('timeline.transfer.submit')}
             icon="pi pi-send"
             className="p-button-warning comic-button font-bold text-sm"
             disabled={!selectedAttendee || loading}

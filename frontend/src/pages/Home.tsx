@@ -9,8 +9,11 @@ import AchievementModal from '../components/AchievementModal';
 import PwaInstallBanner from '../components/PwaInstallBanner';
 import AgendaOverview from '../components/AgendaOverview';
 import { LanguageSwitch } from '../components/LanguageSwitch';
+import { useTranslation } from 'react-i18next';
+import { apiErrorText } from '../i18n/apiError';
 
 export default function Home() {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -129,25 +132,25 @@ export default function Home() {
       });
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error(data?.message || 'Fehler beim Ändern des Archiv-Status');
+        throw new Error(apiErrorText(data, t('home.archiveError')));
       }
       const updated = await response.json();
       setMyAgendas(prev => prev.map(a => (a._id === updated._id ? { ...a, ...updated } : a)));
     } catch (err: any) {
-      alert(err?.message || 'Fehler beim Ändern des Archiv-Status');
+      alert(err?.message || t('home.archiveError'));
     }
   };
 
   const handleStartAgenda = async () => {
     setLoading(true);
     try {
-      const payload: any = { title: 'Neue Agenda' };
+      const payload: any = { title: t('home.newAgendaTitle') };
       if (currentUser) {
         payload.createdBy = currentUser.id || currentUser._id;
-        payload.userName = currentUser.name || 'Ersteller';
+        payload.userName = currentUser.name || t('home.defaultCreatorName');
         payload.attendees = [{
           id: currentUser.id || currentUser._id || 'user-creator',
-          name: currentUser.name || 'Ersteller',
+          name: currentUser.name || t('home.defaultCreatorName'),
           email: currentUser.email || '',
           avatarUrl: currentUser.avatarUrl || '',
           securityCode: currentUser.securityCode || '',
@@ -187,13 +190,13 @@ export default function Home() {
               icon="mdi mdi-trophy text-xl text-yellow-400"
               onClick={() => setShowAchievementModal(true)}
               className="p-button-rounded p-button-warning p-button-text p-button-sm opacity-90 hover:opacity-100 transition-opacity"
-              title="Meine Trophäen & Erfolge"
+              title={t('home.header.trophies')}
             />
             <Button
               icon="pi pi-id-card text-xl"
               onClick={() => setShowProfileModal(true)}
               className="p-button-rounded p-button-warning p-button-text p-button-sm opacity-80 hover:opacity-100 transition-opacity"
-              title="Mein Benutzerprofil & Pass"
+              title={t('home.header.profile')}
             />
           </>
         )}
@@ -202,13 +205,13 @@ export default function Home() {
           icon="pi pi-key text-xl"
           onClick={() => setShowCodeModal(true)}
           className="p-button-rounded p-button-warning p-button-text p-button-sm opacity-80 hover:opacity-100 transition-opacity"
-          title="Mit Einmal-Code / PIN anmelden"
+          title={t('home.header.codeLogin')}
         />
         <Button
           icon="pi pi-shield text-xl"
           onClick={() => setShowAdminModal(true)}
           className="p-button-rounded p-button-warning p-button-text p-button-sm opacity-60 hover:opacity-100 transition-opacity"
-          title="Admin-Verwaltung"
+          title={t('home.header.admin')}
         />
       </div>
 
@@ -219,7 +222,7 @@ export default function Home() {
 
       <div className="z-1 text-center p-3 sm:p-6 flex flex-column align-items-center max-w-full w-full">
         <div className="mb-2 sm:mb-4 css-logo-container">
-          <img src="/favicon.svg" alt="FlashAgenda Icon" className="css-logo-icon" />
+          <img src="/favicon.svg" alt={t('home.logoAlt')} className="css-logo-icon" />
           <div className="flex align-items-center justify-content-center gap-3">
             <h1 className="comic-font comic-text-shadow css-logo-text">FlashAgenda</h1>
             <LanguageSwitch />
@@ -228,7 +231,7 @@ export default function Home() {
 
         <Button 
           id="start-agenda-btn"
-          label="AGENDA STARTEN!" 
+          label={t('home.startAgenda')}
           icon="pi pi-bolt font-bold" 
           size="large"
           loading={loading}

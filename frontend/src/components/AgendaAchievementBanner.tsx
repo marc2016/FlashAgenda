@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ProgressBar } from 'primereact/progressbar';
 import type { IAgendaAchievementsResult, IEvaluatedAchievement } from '../services/achievementService';
-import { fetchAgendaAchievements } from '../services/achievementService';
+import { fetchAgendaAchievements, achievementTitle, achievementDescription } from '../services/achievementService';
 import AchievementIcon from './AchievementIcon';
 import LeaderProfileBadge from './LeaderProfileBadge';
 import AchievementLeaderboardModal from './AchievementLeaderboardModal';
@@ -24,6 +25,7 @@ export default function AgendaAchievementBanner({
   onOpenAchievementsModal: _onOpenAchievementsModal,
   refreshTrigger = 0
 }: Props) {
+  const { t } = useTranslation();
   const [data, setData] = useState<IAgendaAchievementsResult | null>(null);
   const [selectedAchievement, setSelectedAchievement] = useState<IEvaluatedAchievement | null>(null);
   const [achievementsCollapsed, toggleAchievements] = useCollapsedSection('achievements');
@@ -57,16 +59,16 @@ export default function AgendaAchievementBanner({
             className="comic-font text-2xl sm:text-3xl text-yellow-500 m-0"
             style={{ textShadow: '2px 2px 0px #000' }}
           >
-            Agenda-Erfolge & Wanderpokale
+            {t('achievements.banner.title')}
           </h3>
         </div>
 
         {SHOW_TEAM_MILESTONES && (
           <div className="flex align-items-center gap-2 self-stretch sm:self-auto justify-content-between sm:justify-end">
             <div className="text-right mr-2 hidden sm:block">
-              <span className="text-3xs text-gray-400 block uppercase font-bold">Team-Fortschritt</span>
+              <span className="text-3xs text-gray-400 block uppercase font-bold">{t('achievements.banner.teamProgress')}</span>
               <span className="text-xs text-yellow-500 font-bold">
-                {data.milestonesUnlocked} / {data.totalMilestones} Meilensteine
+                {t('achievements.banner.milestones', { unlocked: data.milestonesUnlocked, total: data.totalMilestones })}
               </span>
             </div>
           </div>
@@ -74,10 +76,10 @@ export default function AgendaAchievementBanner({
         {achievementsCollapsed && (
           <SectionSummary
             sectionId="achievements"
-            text={`${unlockedPersonal.length} von ${(data.personalAchievements || []).length} Erfolgen`}
+            text={t('achievements.banner.summary', { unlocked: unlockedPersonal.length, total: (data.personalAchievements || []).length })}
           />
         )}
-        <SectionCollapseToggle sectionId="achievements" label="Erfolge" collapsed={achievementsCollapsed} onToggle={toggleAchievements} />
+        <SectionCollapseToggle sectionId="achievements" label={t('achievements.banner.toggleLabel')} collapsed={achievementsCollapsed} onToggle={toggleAchievements} />
       </div>
 
       {!achievementsCollapsed && (
@@ -86,7 +88,7 @@ export default function AgendaAchievementBanner({
           <div className="mb-2">
             <div className="text-3xs font-bold uppercase tracking-wider text-yellow-500 mb-2 flex align-items-center gap-1">
               <i className="mdi mdi-crown text-yellow-500"></i>
-              <span>Wanderpokale dieser Agenda</span>
+              <span>{t('achievements.banner.leadersHeading')}</span>
             </div>
 
             <div className="grid">
@@ -122,7 +124,7 @@ export default function AgendaAchievementBanner({
                               className="font-bold text-sm sm:text-base text-white overflow-hidden text-overflow-ellipsis white-space-nowrap"
                               style={{ textShadow: '1px 1px 0px #000' }}
                             >
-                              {dl.title}
+                              {achievementTitle(dl)}
                             </span>
                           </div>
 
@@ -130,7 +132,7 @@ export default function AgendaAchievementBanner({
                             className="text-white-alpha-80 mt-1"
                             style={{ fontSize: '0.68rem', lineHeight: '1.25', textShadow: '1px 1px 0px rgba(0,0,0,0.4)' }}
                           >
-                            {dl.description}
+                            {achievementDescription(dl)}
                           </div>
                         </div>
                       </div>
@@ -154,10 +156,10 @@ export default function AgendaAchievementBanner({
               <div className="flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
                 <div className="text-3xs font-bold uppercase tracking-wider text-yellow-500 flex align-items-center gap-1">
                   <i className="mdi mdi-flag-checkered text-yellow-500"></i>
-                  <span>Gemeinsame Teamerfolge dieser Agenda</span>
+                  <span>{t('achievements.banner.teamHeading')}</span>
                 </div>
                 <span className="text-xs text-yellow-400 font-bold">
-                  {data.milestonesUnlocked} / {data.totalMilestones} erreicht
+                  {t('achievements.banner.reachedCount', { unlocked: data.milestonesUnlocked, total: data.totalMilestones })}
                 </span>
               </div>
 
@@ -188,11 +190,11 @@ export default function AgendaAchievementBanner({
                       <div className="flex-1 min-w-0">
                         <div className="flex align-items-center justify-content-between gap-1">
                           <span className="font-bold text-sm text-white overflow-hidden text-overflow-ellipsis white-space-nowrap">
-                            {m.title}
+                            {achievementTitle(m)}
                           </span>
                           {m.unlocked ? (
                             <span className="bg-green-600 text-white text-3xs font-bold px-1.5 py-0.5 border-round flex align-items-center gap-1 shadow-1 flex-shrink-0">
-                              <i className="mdi mdi-check-bold text-3xs"></i> Erreicht
+                              <i className="mdi mdi-check-bold text-3xs"></i> {t('achievements.banner.reached')}
                             </span>
                           ) : (
                             <span className="text-3xs text-gray-400 font-bold flex-shrink-0">
@@ -202,7 +204,7 @@ export default function AgendaAchievementBanner({
                         </div>
 
                         <div className="text-2xs text-gray-300 mt-1 line-height-2">
-                          {m.description}
+                          {achievementDescription(m)}
                         </div>
 
                         {!m.unlocked && (
@@ -227,10 +229,10 @@ export default function AgendaAchievementBanner({
             <div className="flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
               <div className="text-3xs font-bold uppercase tracking-wider text-yellow-500 flex align-items-center gap-1">
                 <i className="mdi mdi-target text-yellow-500"></i>
-                <span>Deine Erfolge in dieser Agenda</span>
+                <span>{t('achievements.banner.personalHeading')}</span>
               </div>
               <span className="text-xs text-yellow-400 font-bold">
-                {unlockedPersonal.length} / {(data.personalAchievements || []).length} erreicht
+                {t('achievements.banner.reachedCount', { unlocked: unlockedPersonal.length, total: (data.personalAchievements || []).length })}
               </span>
             </div>
 
@@ -279,7 +281,7 @@ export default function AgendaAchievementBanner({
                               className="font-bold text-sm sm:text-base text-white overflow-hidden text-overflow-ellipsis white-space-nowrap"
                               style={{ textShadow: isUnlocked ? '1px 1px 0px #000' : 'none' }}
                             >
-                              {pa.title}
+                              {achievementTitle(pa)}
                             </span>
                           </div>
 
@@ -287,7 +289,7 @@ export default function AgendaAchievementBanner({
                             className="text-white-alpha-80 mt-1"
                             style={{ fontSize: '0.68rem', lineHeight: '1.25', textShadow: isUnlocked ? '1px 1px 0px rgba(0,0,0,0.4)' : 'none' }}
                           >
-                            {pa.description}
+                            {achievementDescription(pa)}
                           </div>
 
 

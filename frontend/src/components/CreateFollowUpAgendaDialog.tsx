@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { Checkbox } from 'primereact/checkbox';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   visible: boolean;
@@ -17,6 +18,7 @@ interface Props {
 
 // "Neue Agenda erstellen": copies title, selected people and selected (by default pinned) items into a new agenda
 export default function CreateFollowUpAgendaDialog({ visible, onHide, agenda, currentUser }: Props) {
+  const { t } = useTranslation();
   const [selectedAttendeeKeys, setSelectedAttendeeKeys] = useState<string[]>([]);
   const [selectedItemKeys, setSelectedItemKeys] = useState<string[]>([]);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
@@ -132,7 +134,7 @@ export default function CreateFollowUpAgendaDialog({ visible, onHide, agenda, cu
     header={
       <div className="flex align-items-center gap-2">
         <i className="pi pi-plus-circle text-yellow-400 text-xl" />
-        <span>Neue Agenda erstellen</span>
+        <span>{t('agenda.followUp.title')}</span>
       </div>
     }
     visible={visible}
@@ -144,7 +146,7 @@ export default function CreateFollowUpAgendaDialog({ visible, onHide, agenda, cu
   >
     <div className="flex flex-column gap-4 pt-2">
       <p className="text-gray-300 text-sm m-0 font-medium">
-        Wähle Personen und Themen aus, die in die neue Agenda übernommen werden sollen:
+        {t('agenda.followUp.intro')}
       </p>
 
       {/* Section 1: Personen */}
@@ -152,11 +154,11 @@ export default function CreateFollowUpAgendaDialog({ visible, onHide, agenda, cu
         <div className="flex justify-content-between align-items-center mb-3">
           <span className="font-bold text-yellow-400 text-base flex align-items-center gap-2">
             <i className="pi pi-users text-sm"></i>
-            Personen
+            {t('agenda.followUp.people')}
           </span>
           {((agenda as any).attendees || []).length > 0 && (
             <Button
-              label={selectedAttendeeKeys.length === ((agenda as any).attendees || []).length ? 'Alle abwählen' : 'Alle wählen'}
+              label={selectedAttendeeKeys.length === ((agenda as any).attendees || []).length ? t('agenda.followUp.deselectAll') : t('agenda.followUp.selectAll')}
               text
               className="p-0 text-xs text-gray-400 hover:text-yellow-400 font-normal"
               onClick={toggleAllAttendees}
@@ -165,7 +167,7 @@ export default function CreateFollowUpAgendaDialog({ visible, onHide, agenda, cu
         </div>
 
         {((agenda as any).attendees || []).length === 0 ? (
-          <p className="text-gray-500 text-xs italic m-0">Keine Personen vorhanden</p>
+          <p className="text-gray-500 text-xs italic m-0">{t('agenda.followUp.noPeople')}</p>
         ) : (
           <div className="flex flex-column gap-2 max-h-12rem overflow-y-auto pr-1">
             {((agenda as any).attendees || []).map((att: any, idx: number) => {
@@ -195,11 +197,11 @@ export default function CreateFollowUpAgendaDialog({ visible, onHide, agenda, cu
         <div className="flex justify-content-between align-items-center mb-3">
           <span className="font-bold text-yellow-400 text-base flex align-items-center gap-2">
             <i className="pi pi-list text-sm"></i>
-            Agenda-Themen
+            {t('agenda.followUp.topics')}
           </span>
           {getCopyableItems().length > 0 && (
             <Button
-              label={selectedItemKeys.length === getCopyableItems().length ? 'Alle abwählen' : 'Alle wählen'}
+              label={selectedItemKeys.length === getCopyableItems().length ? t('agenda.followUp.deselectAll') : t('agenda.followUp.selectAll')}
               text
               className="p-0 text-xs text-gray-400 hover:text-yellow-400 font-normal"
               onClick={toggleAllItems}
@@ -208,7 +210,7 @@ export default function CreateFollowUpAgendaDialog({ visible, onHide, agenda, cu
         </div>
 
         {getCopyableItems().length === 0 ? (
-          <p className="text-gray-500 text-xs italic m-0">Keine Agendapunkte vorhanden</p>
+          <p className="text-gray-500 text-xs italic m-0">{t('agenda.followUp.noItems')}</p>
         ) : (
           <div className="flex flex-column gap-2 max-h-14rem overflow-y-auto pr-1">
             {getCopyableItems().map((item: any, idx: number) => {
@@ -231,7 +233,7 @@ export default function CreateFollowUpAgendaDialog({ visible, onHide, agenda, cu
                   {item.pinned && (
                     <span className="text-yellow-400 text-xs font-bold flex align-items-center gap-1 bg-yellow-950-alpha px-2 py-1 border-round flex-shrink-0">
                       <i className="mdi mdi-pin text-xs"></i>
-                      Angepinnt
+                      {t('agenda.followUp.pinned')}
                     </span>
                   )}
                 </div>
@@ -253,19 +255,19 @@ export default function CreateFollowUpAgendaDialog({ visible, onHide, agenda, cu
           onClick={(e) => e.stopPropagation()}
         />
         <span className="text-white text-sm font-semibold">
-          Standardpunkte (Begrüßung, Neuer Termin, Location) übernehmen
+          {t('agenda.followUp.standardItems')}
         </span>
       </div>
 
       <div className="flex gap-2 justify-content-end mt-2">
         <Button
-          label="Abbrechen"
+          label={t('agenda.followUp.cancel')}
           icon="pi pi-times"
           onClick={onHide}
           className="p-button-text text-gray-400 hover:text-white"
         />
         <Button
-          label="Neue Agenda erstellen"
+          label={t('agenda.followUp.create')}
           icon="pi pi-check"
           loading={isCreatingNew}
           onClick={handleConfirmCreateNew}

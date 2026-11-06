@@ -5,7 +5,37 @@ import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { format } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
+import { dateFnsLocale } from '../i18n/format';
+
+// Audit actions are stored as (German) text; known ones are shown in the UI language, unknown ones as stored.
+const AUDIT_ACTION_KEYS: Record<string, string> = {
+  'Agenda erstellt': 'agendaCreated',
+  'Agenda aktualisiert': 'agendaUpdated',
+  'Agendapunkt erstellt': 'itemCreated',
+  'Agendapunkt bearbeitet': 'itemEdited',
+  'Agendapunkt gelöscht': 'itemDeleted',
+  'Agendapunkt Status': 'itemStatus',
+  'Agendapunkt Gelikt': 'itemLiked',
+  'Agendapunkt Anpinnen': 'itemPinned',
+  'Agendapunkt übertragen': 'itemTransferred',
+  'Abstimmung': 'poll',
+  'Übertragung angenommen': 'transferAccepted',
+  'Übertragung abgelehnt': 'transferRejected',
+  'Übertragung abgebrochen': 'transferCancelled',
+  'Übertragungen angenommen': 'transfersAccepted',
+  'Übertragungen abgelehnt': 'transfersRejected',
+  'Teilnehmer entfernt': 'attendeeRemoved',
+  'Person übernommen': 'personClaimed',
+  'Person wieder beigetreten': 'personRejoined',
+  'Person beigetreten': 'personJoined',
+  'Anwesenheit geändert': 'attendanceChanged',
+  'Kommentar hinzugefügt': 'commentAdded',
+  'Kommentar gelöscht': 'commentDeleted',
+  'Emoji-Reaktion': 'emojiReaction',
+  'AGENDA_ARCHIVED': 'agendaArchived',
+  'AGENDA_UNARCHIVED': 'agendaUnarchived',
+};
 
 interface AuditEntry {
   _id?: string;
@@ -25,6 +55,7 @@ export default function AuditLogModal({ agendaId, visible, onHide }: Props) {
   const [logs, setLogs] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [globalFilter, setGlobalFilter] = useState('');
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (visible && agendaId) {
@@ -51,7 +82,7 @@ export default function AuditLogModal({ agendaId, visible, onHide }: Props) {
     if (!rowData.timestamp) return '-';
     try {
       const d = new Date(rowData.timestamp);
-      return format(d, 'dd.MM.yyyy HH:mm:ss', { locale: de });
+      return format(d, 'P HH:mm:ss', { locale: dateFnsLocale() });
     } catch {
       return String(rowData.timestamp);
     }
@@ -62,7 +93,7 @@ export default function AuditLogModal({ agendaId, visible, onHide }: Props) {
       header={
         <div className="flex align-items-center gap-2">
           <i className="pi pi-history text-yellow-400 text-xl" />
-          <span>Agenda Audit-Protokoll</span>
+          <span>{t('timeline.audit.title')}</span>
         </div>
       }
       visible={visible}
@@ -81,7 +112,7 @@ export default function AuditLogModal({ agendaId, visible, onHide }: Props) {
               type="search"
               value={globalFilter}
               onChange={(e) => setGlobalFilter(e.target.value)}
-              placeholder="Protokoll durchsuchen..."
+              placeholder={t('timeline.audit.searchPlaceholder')}
               className="comic-input text-white text-sm w-full py-2 pr-3"
               style={{ paddingLeft: '2.5rem' }}
             />
@@ -90,7 +121,7 @@ export default function AuditLogModal({ agendaId, visible, onHide }: Props) {
             icon="pi pi-refresh"
             onClick={fetchAuditLogs}
             className="comic-button-secondary p-button-sm flex-shrink-0"
-            title="Aktualisieren"
+            title={t('timeline.audit.refresh')}
             loading={loading}
           />
         </div>
@@ -103,14 +134,14 @@ export default function AuditLogModal({ agendaId, visible, onHide }: Props) {
             rows={10}
             rowsPerPageOptions={[5, 10, 25, 50]}
             globalFilter={globalFilter}
-            emptyMessage="Keine Audit-Einträge vorhanden."
+            emptyMessage={t('timeline.audit.empty')}
             className="p-datatable-sm text-sm"
             stripedRows
             responsiveLayout="scroll"
           >
             <Column
               field="timestamp"
-              header="Zeitpunkt"
+              header={t('timeline.audit.colTime')}
               body={formatDate}
               sortable
               style={{ width: '180px' }}
@@ -118,25 +149,25 @@ export default function AuditLogModal({ agendaId, visible, onHide }: Props) {
             />
             <Column
               field="user"
-              header="Benutzer"
+              header={t('timeline.audit.colUser')}
               sortable
               style={{ width: '140px' }}
               className="font-bold text-white"
             />
             <Column
               field="action"
-              header="Aktion"
+              header={t('timeline.audit.colAction')}
               sortable
               style={{ width: '180px' }}
               body={(rowData: AuditEntry) => (
                 <span className="p-1 px-2 border-round bg-yellow-500 text-gray-900 font-bold text-xs inline-block">
-                  {rowData.action}
+                  {AUDIT_ACTION_KEYS[rowData.action] ? t(`timeline.audit.actions.${AUDIT_ACTION_KEYS[rowData.action]}`) : rowData.action}
                 </span>
               )}
             />
             <Column
               field="details"
-              header="Details"
+              header={t('timeline.audit.colDetails')}
               body={(rowData: AuditEntry) => (
                 <span className="text-gray-300 text-xs sm:text-sm">{rowData.details || '-'}</span>
               )}

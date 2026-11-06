@@ -1,23 +1,17 @@
 import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { format, formatDistanceToNow, parseISO, isValid } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
+import { dateFnsLocale } from '../i18n/format';
 import AgendaMiniMap from './AgendaMiniMap';
 import { PersonChip, PERSON_COLOR_PALETTE } from './PersonChip';
 import {
   type AgendaSummary,
-  type AgendaStatus,
   getAgendaStatus,
   getItemProgress,
   isAgendaClosedForItems
 } from '../utils/agendaOverview';
 
 const MAX_CHIPS = 5;
-
-const STATUS_LABEL: Record<AgendaStatus, string> = {
-  live: 'LIVE',
-  upcoming: 'ANSTEHEND',
-  completed: 'ABGESCHLOSSEN'
-};
 
 interface AgendaOverviewCardProps {
   agenda: AgendaSummary;
@@ -28,6 +22,7 @@ interface AgendaOverviewCardProps {
 }
 
 export default function AgendaOverviewCard({ agenda, now, onOpen, onToggleArchive }: AgendaOverviewCardProps) {
+  const { t } = useTranslation();
   const [archiveBusy, setArchiveBusy] = useState(false);
   const status = getAgendaStatus(agenda, now);
   const { done, total } = getItemProgress(agenda);
@@ -36,8 +31,8 @@ export default function AgendaOverviewCard({ agenda, now, onOpen, onToggleArchiv
   const date = agenda.date ? parseISO(agenda.date) : null;
   const hasDate = !!date && isValid(date);
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
-  const title = agenda.title || 'Unbenannte Agenda';
-  const archiveLabel = agenda.isArchived ? 'Wiederherstellen' : 'Archivieren';
+  const title = agenda.title || t('home.card.untitled');
+  const archiveLabel = agenda.isArchived ? t('home.card.restore') : t('home.card.archive');
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget) return;
@@ -67,7 +62,7 @@ export default function AgendaOverviewCard({ agenda, now, onOpen, onToggleArchiv
       onClick={() => onOpen(agenda._id)}
       onKeyDown={handleKeyDown}
       className={`agenda-card agenda-card-${status}`}
-      aria-label={`${title} öffnen`}
+      aria-label={t('home.card.open', { title })}
     >
       <AgendaMiniMap location={agenda.location} />
 
@@ -76,10 +71,10 @@ export default function AgendaOverviewCard({ agenda, now, onOpen, onToggleArchiv
           <h3 className="agenda-card-title" title={title}>{title}</h3>
           <div className="flex align-items-center gap-2 flex-shrink-0 pt-1">
             {agenda.isArchived && (
-              <i className="pi pi-box text-gray-300" data-testid="agenda-card-archived" title="Archiviert" />
+              <i className="pi pi-box text-gray-300" data-testid="agenda-card-archived" title={t('home.card.archived')} />
             )}
             {closed && (
-              <i className="pi pi-lock text-yellow-400" data-testid="agenda-card-lock" title="Keine neuen Punkte mehr möglich" />
+              <i className="pi pi-lock text-yellow-400" data-testid="agenda-card-lock" title={t('home.card.closed')} />
             )}
             {onToggleArchive && (
               <button
@@ -103,14 +98,14 @@ export default function AgendaOverviewCard({ agenda, now, onOpen, onToggleArchiv
             <>
               <span>
                 <i className="pi pi-calendar" />
-                {format(date!, 'EEE dd.MM.yyyy · HH:mm', { locale: de })}
+                {format(date!, t('home.card.dateFormat'), { locale: dateFnsLocale() })}
               </span>
               <span className="agenda-card-relative" data-testid="agenda-card-relative">
-                {formatDistanceToNow(date!, { locale: de, addSuffix: true })}
+                {formatDistanceToNow(date!, { locale: dateFnsLocale(), addSuffix: true })}
               </span>
             </>
           ) : (
-            <span><i className="pi pi-calendar" />ohne Datum</span>
+            <span><i className="pi pi-calendar" />{t('home.card.noDate')}</span>
           )}
           {agenda.location?.name && (
             <span className="agenda-card-location" data-testid="agenda-card-location">
@@ -120,7 +115,7 @@ export default function AgendaOverviewCard({ agenda, now, onOpen, onToggleArchiv
           )}
         </div>
 
-        <div className="agenda-card-progress" title={`${done} von ${total} Punkten abgehakt`}>
+        <div className="agenda-card-progress" title={t('home.card.progress', { done, total })}>
           <div className="agenda-card-progress-track">
             <div className="agenda-card-progress-bar" style={{ width: `${percent}%` }} />
           </div>
@@ -144,7 +139,7 @@ export default function AgendaOverviewCard({ agenda, now, onOpen, onToggleArchiv
           </div>
           <span className={`agenda-card-status agenda-card-status-${status}`} data-testid="agenda-status">
             {status === 'live' && <span className="agenda-card-live-dot" />}
-            {STATUS_LABEL[status]}
+            {t(`home.card.status.${status}`)}
           </span>
         </div>
       </div>

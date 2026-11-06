@@ -6,6 +6,9 @@ import { InputText } from 'primereact/inputtext';
 import { Calendar } from 'primereact/calendar';
 import { InputSwitch } from 'primereact/inputswitch';
 import { format, parseISO } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { dateFnsLocale } from '../i18n/format';
+import { currentLanguage } from '../i18n';
 import SafeQRCode from './SafeQRCode';
 import CreateFollowUpAgendaDialog from './CreateFollowUpAgendaDialog';
 import SectionCollapseToggle from './SectionCollapseToggle';
@@ -100,6 +103,7 @@ function MapControls({
   isLocating: boolean;
 }) {
   const map = useMap();
+  const { t } = useTranslation();
 
   const handleFitBoth = () => {
     if (venueCoords && userCoords) {
@@ -143,7 +147,7 @@ function MapControls({
           rounded
           className="p-button-warning comic-button shadow-2"
           style={{ width: '2.4rem', height: '2.4rem' }}
-          title="Veranstaltungsort und eigenen Standort zusammen anzeigen"
+          title={t('agenda.header.map.fitBoth')}
           onClick={handleFitBoth}
         />
       )}
@@ -155,7 +159,7 @@ function MapControls({
           rounded
           className="p-button-secondary comic-button shadow-2"
           style={{ width: '2.4rem', height: '2.4rem' }}
-          title="Zum Veranstaltungsort zoomen"
+          title={t('agenda.header.map.zoomVenue')}
           onClick={handleZoomToVenue}
         />
       )}
@@ -166,7 +170,7 @@ function MapControls({
         rounded
         className="p-button-warning comic-button shadow-2"
         style={{ width: '2.4rem', height: '2.4rem' }}
-        title="Auf meinen Standort zoomen"
+        title={t('agenda.header.map.zoomMe')}
         onClick={handleZoomToUser}
       />
     </div>
@@ -175,6 +179,7 @@ function MapControls({
 
 export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator, isConnected = false, activeCount = 0, activeUsers = [], isLiveMeetingOpen = false, onJoinLiveMeeting }: Props) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [editField, setEditField] = useState<string | null>(null);
   const [tempValue, setTempValue] = useState<any>('');
   const [showQR, setShowQR] = useState(false);
@@ -217,7 +222,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
       return;
     }
     if (!navigator.geolocation) {
-      alert('Geolokalisierung wird von deinem Browser nicht unterstützt.');
+      alert(t('agenda.header.geoUnsupported'));
       return;
     }
     setIsLocating(true);
@@ -231,7 +236,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
       },
       (err) => {
         console.error('Geolocation error:', err);
-        alert('Standort konnte nicht ermittelt werden.');
+        alert(t('agenda.header.geoFailed'));
         setIsLocating(false);
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -240,7 +245,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
 
   const handleUseCurrentLocationInEdit = () => {
     if (!navigator.geolocation) {
-      alert('Geolokalisierung wird von deinem Browser nicht unterstützt.');
+      alert(t('agenda.header.geoUnsupported'));
       return;
     }
     setIsLocating(true);
@@ -269,7 +274,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
       },
       (err) => {
         console.error('Geolocation error:', err);
-        alert('Standort konnte nicht ermittelt werden.');
+        alert(t('agenda.header.geoFailed'));
         setIsLocating(false);
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -318,21 +323,21 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
     const dtStart = formatDateToICS(startDate);
     const dtEnd = formatDateToICS(endDate);
 
-    const title = agenda.title || 'FlashAgenda Termin';
+    const title = agenda.title || t('agenda.ics.defaultTitle');
     const location = agenda.location?.name || '';
     const agendaUrl = window.location.href;
 
     const attendees = (agenda as any).attendees || [];
     let attendeesDescriptionText = '';
     if (attendees.length > 0) {
-      attendeesDescriptionText = '\\n\\nTeilnehmer:\\n' + attendees.map((att: any) => {
+      attendeesDescriptionText = `\\n\\n${t('agenda.ics.attendees')}\\n` + attendees.map((att: any) => {
         return att.email ? `- ${att.name} (${att.email})` : `- ${att.name}`;
       }).join('\\n');
     }
 
-    let descriptionText = `Link zur Agenda: ${agendaUrl}${attendeesDescriptionText}`;
+    let descriptionText = `${t('agenda.ics.agendaLink', { url: agendaUrl })}${attendeesDescriptionText}`;
     if (agenda.items && agenda.items.length > 0) {
-      descriptionText += `\\n\\nAgendapunkte:\\n` + agenda.items.map((it: any) => `- ${it.title}`).join('\\n');
+      descriptionText += `\\n\\n${t('agenda.ics.items')}\\n` + agenda.items.map((it: any) => `- ${it.title}`).join('\\n');
     }
 
     const escapedTitle = title.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
@@ -344,14 +349,14 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
       if (att.email && att.email.trim()) {
         attendeeIcsLines.push(`ATTENDEE;CN=${name}:mailto:${att.email.trim()}`);
       } else {
-        attendeeIcsLines.push(`ATTENDEE;CN=${name}:mailto:unbekannt@flashagenda`);
+        attendeeIcsLines.push(`ATTENDEE;CN=${name}:mailto:${t('agenda.ics.unknownMailbox')}`);
       }
     });
 
     const icsLines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//FlashAgenda//NONSGML v1.0//DE',
+      `PRODID:-//FlashAgenda//NONSGML v1.0//${currentLanguage().toUpperCase()}`,
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
       'BEGIN:VEVENT',
@@ -385,13 +390,13 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
     const parts: string[] = [];
     if (agenda.date) {
       try {
-        parts.push(format(parseISO(agenda.date), 'dd.MM.yyyy · HH:mm'));
+        parts.push(format(parseISO(agenda.date), t('agenda.header.details.summaryDateFormat'), { locale: dateFnsLocale() }));
       } catch {
         // Ignore unparsable dates in the summary
       }
     }
     if (agenda.location?.name) parts.push(agenda.location.name);
-    return parts.length > 0 ? parts.join(' · ') : 'Noch keine Details';
+    return parts.length > 0 ? parts.join(' · ') : t('agenda.header.details.empty');
   })();
 
   // New Agenda creation modal state
@@ -400,7 +405,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
   const toggleStandardItems = async () => {
     if (!isCreator || agenda.liveMeetingActive) return;
     const enable = !agenda.includeStandardItems;
-    if (!enable && !window.confirm('Begrüßung, Neuer Termin und Location werden inkl. Kommentaren aus der Agenda entfernt. Fortfahren?')) {
+    if (!enable && !window.confirm(t('agenda.header.details.standardItemsConfirm'))) {
       return;
     }
     await onUpdate({ includeStandardItems: enable });
@@ -482,7 +487,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
     <div className={detailsCollapsed ? 'mb-0' : 'mb-4 sm:mb-6'}>
       {/* QR Code Dialog */}
       <Dialog
-        header="QR-Code scannen"
+        header={t('agenda.header.qrDialogTitle')}
         visible={showQR}
         onHide={() => setShowQR(false)}
         style={{ width: '92vw', maxWidth: '360px' }}
@@ -534,13 +539,13 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
             boxShadow: '0 4px 16px rgba(0,0,0,0.5)'
           }}
         >
-          <div className="flex align-items-center px-2 py-1 border-round-xl bg-black-alpha-40 text-xs font-bold gap-1" title={isConnected ? (activeUsers.length > 0 ? `Online: ${activeUsers.map(u => u.name).join(', ')}` : `${activeCount} Personen online`) : 'Offline'}>
+          <div className="flex align-items-center px-2 py-1 border-round-xl bg-black-alpha-40 text-xs font-bold gap-1" title={isConnected ? (activeUsers.length > 0 ? t('agenda.header.onlineUsers', { names: activeUsers.map(u => u.name).join(', ') }) : t('agenda.header.personsOnline', { count: activeCount })) : t('agenda.header.offline')}>
             <span className={`inline-block w-2 h-2 border-circle ${isConnected ? 'bg-green-400 animate-pulse' : 'bg-gray-500'}`} style={{ width: '8px', height: '8px' }}></span>
             <span className="text-yellow-400">LIVE</span>
             {activeCount > 0 && <span className="text-white text-xs">({activeCount})</span>}
           </div>
-          <Button icon="pi pi-home" rounded text size="small" onClick={() => navigate('/')} className="text-gray-300 hover:text-yellow-400" title="Zur Startseite" style={{ width: '2.2rem', height: '2.2rem' }} />
-          <Button icon="pi pi-plus" rounded text size="small" onClick={openCreateModal} className="text-gray-300 hover:text-yellow-400" title="Neue Agenda (Titel & Personen übernehmen)" style={{ width: '2.2rem', height: '2.2rem' }} />
+          <Button icon="pi pi-home" rounded text size="small" onClick={() => navigate('/')} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.home')} style={{ width: '2.2rem', height: '2.2rem' }} />
+          <Button icon="pi pi-plus" rounded text size="small" onClick={openCreateModal} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.newAgendaLong')} style={{ width: '2.2rem', height: '2.2rem' }} />
           <Button
             icon={notifPermission === 'granted' ? 'pi pi-bell' : notifPermission === 'denied' ? 'pi pi-bell-slash' : 'pi pi-bell'}
             rounded
@@ -548,13 +553,13 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
             size="small"
             onClick={handleToggleNotifications}
             className={notifPermission === 'granted' ? 'text-yellow-400 font-bold' : notifPermission === 'denied' ? 'text-gray-500' : 'text-gray-300 hover:text-yellow-400'}
-            title={notifPermission === 'granted' ? 'Browser-Benachrichtigungen aktiv' : notifPermission === 'denied' ? 'Benachrichtigungen blockiert' : 'Browser-Benachrichtigungen aktivieren'}
+            title={notifPermission === 'granted' ? t('agenda.header.notifications.granted') : notifPermission === 'denied' ? t('agenda.header.notifications.denied') : t('agenda.header.notifications.request')}
             style={{ width: '2.2rem', height: '2.2rem' }}
           />
-          <Button icon="pi pi-calendar-plus" rounded text size="small" onClick={handleExportICS} className="text-gray-300 hover:text-yellow-400" title="In Kalender exportieren (.ics)" style={{ width: '2.2rem', height: '2.2rem' }} />
-          <Button icon="pi pi-copy" rounded text size="small" onClick={handleCopyLink} className="text-gray-300 hover:text-yellow-400" title="Link kopieren" style={{ width: '2.2rem', height: '2.2rem' }} />
-          <Button icon="pi pi-share-alt" rounded text size="small" onClick={handleShare} className="text-gray-300 hover:text-yellow-400" title="Teilen" style={{ width: '2.2rem', height: '2.2rem' }} />
-          <Button icon="pi pi-qrcode" rounded text size="small" onClick={() => setShowQR(true)} className="text-gray-300 hover:text-yellow-400" title="QR-Code anzeigen" style={{ width: '2.2rem', height: '2.2rem' }} />
+          <Button icon="pi pi-calendar-plus" rounded text size="small" onClick={handleExportICS} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.exportIcs')} style={{ width: '2.2rem', height: '2.2rem' }} />
+          <Button icon="pi pi-copy" rounded text size="small" onClick={handleCopyLink} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.copyLink')} style={{ width: '2.2rem', height: '2.2rem' }} />
+          <Button icon="pi pi-share-alt" rounded text size="small" onClick={handleShare} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.share')} style={{ width: '2.2rem', height: '2.2rem' }} />
+          <Button icon="pi pi-qrcode" rounded text size="small" onClick={() => setShowQR(true)} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.showQr')} style={{ width: '2.2rem', height: '2.2rem' }} />
         </div>
       </div>
 
@@ -570,13 +575,13 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
             boxShadow: '0 4px 12px rgba(0,0,0,0.4)'
           }}
         >
-          <div className="flex align-items-center px-2 py-1 border-round-xl bg-black-alpha-40 text-xs font-bold gap-1" title={isConnected ? (activeUsers.length > 0 ? `Online: ${activeUsers.map(u => u.name).join(', ')}` : `${activeCount} Personen online`) : 'Offline'}>
+          <div className="flex align-items-center px-2 py-1 border-round-xl bg-black-alpha-40 text-xs font-bold gap-1" title={isConnected ? (activeUsers.length > 0 ? t('agenda.header.onlineUsers', { names: activeUsers.map(u => u.name).join(', ') }) : t('agenda.header.personsOnline', { count: activeCount })) : t('agenda.header.offline')}>
             <span className={`inline-block w-2 h-2 border-circle ${isConnected ? 'bg-green-400 animate-pulse' : 'bg-gray-500'}`} style={{ width: '6px', height: '6px' }}></span>
             <span className="text-yellow-400 text-xs">LIVE</span>
             {activeCount > 0 && <span className="text-white text-xs">({activeCount})</span>}
           </div>
-          <Button icon="pi pi-home" rounded text size="small" onClick={() => navigate('/')} className="text-gray-300 hover:text-yellow-400" title="Zur Startseite" style={{ width: '2rem', height: '2rem' }} />
-          <Button icon="pi pi-plus" rounded text size="small" onClick={openCreateModal} className="text-gray-300 hover:text-yellow-400" title="Neue Agenda" style={{ width: '2rem', height: '2rem' }} />
+          <Button icon="pi pi-home" rounded text size="small" onClick={() => navigate('/')} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.home')} style={{ width: '2rem', height: '2rem' }} />
+          <Button icon="pi pi-plus" rounded text size="small" onClick={openCreateModal} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.newAgenda')} style={{ width: '2rem', height: '2rem' }} />
           <Button
             icon={notifPermission === 'granted' ? 'pi pi-bell' : notifPermission === 'denied' ? 'pi pi-bell-slash' : 'pi pi-bell'}
             rounded
@@ -584,13 +589,13 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
             size="small"
             onClick={handleToggleNotifications}
             className={notifPermission === 'granted' ? 'text-yellow-400 font-bold' : notifPermission === 'denied' ? 'text-gray-500' : 'text-gray-300 hover:text-yellow-400'}
-            title={notifPermission === 'granted' ? 'Browser-Benachrichtigungen aktiv' : notifPermission === 'denied' ? 'Benachrichtigungen blockiert' : 'Browser-Benachrichtigungen aktivieren'}
+            title={notifPermission === 'granted' ? t('agenda.header.notifications.granted') : notifPermission === 'denied' ? t('agenda.header.notifications.denied') : t('agenda.header.notifications.request')}
             style={{ width: '2rem', height: '2rem' }}
           />
-          <Button icon="pi pi-calendar-plus" rounded text size="small" onClick={handleExportICS} className="text-gray-300 hover:text-yellow-400" title="In Kalender exportieren (.ics)" style={{ width: '2rem', height: '2rem' }} />
-          <Button icon="pi pi-copy" rounded text size="small" onClick={handleCopyLink} className="text-gray-300 hover:text-yellow-400" title="Link kopieren" style={{ width: '2rem', height: '2rem' }} />
-          <Button icon="pi pi-share-alt" rounded text size="small" onClick={handleShare} className="text-gray-300 hover:text-yellow-400" title="Teilen" style={{ width: '2rem', height: '2rem' }} />
-          <Button icon="pi pi-qrcode" rounded text size="small" onClick={() => setShowQR(true)} className="text-gray-300 hover:text-yellow-400" title="QR-Code" style={{ width: '2rem', height: '2rem' }} />
+          <Button icon="pi pi-calendar-plus" rounded text size="small" onClick={handleExportICS} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.exportIcs')} style={{ width: '2rem', height: '2rem' }} />
+          <Button icon="pi pi-copy" rounded text size="small" onClick={handleCopyLink} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.copyLink')} style={{ width: '2rem', height: '2rem' }} />
+          <Button icon="pi pi-share-alt" rounded text size="small" onClick={handleShare} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.share')} style={{ width: '2rem', height: '2rem' }} />
+          <Button icon="pi pi-qrcode" rounded text size="small" onClick={() => setShowQR(true)} className="text-gray-300 hover:text-yellow-400" title={t('agenda.header.qr')} style={{ width: '2rem', height: '2rem' }} />
         </div>
       </div>
 
@@ -607,7 +612,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
             icon="pi pi-pencil"
             rounded
             text
-            aria-label="Edit Title"
+            aria-label={t('agenda.header.editTitle')}
             onClick={() => openEdit('title', agenda.title)}
             className="text-gray-400 hover:text-yellow-400 p-0 flex-shrink-0"
             style={{ width: '2.2rem', height: '2.2rem' }}
@@ -616,15 +621,15 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
             const currentIndex = agenda.liveMeetingCurrentItemIndex || 0;
             const currentItem = agenda.items?.[currentIndex];
             const statusText = agenda.liveMeetingPhase === 'agenda_items' && currentItem
-              ? `TOP ${currentIndex + 1} – "${currentItem.title}"`
+              ? t('agenda.header.live.itemStatus', { number: currentIndex + 1, title: currentItem.title })
               : agenda.liveMeetingPhase === 'roll_call_step' || agenda.liveMeetingPhase === 'roll_call_summary'
-              ? 'Anwesenheitsabfrage'
-              : 'Die Präsentation läuft gerade.';
+              ? t('agenda.header.live.rollCall')
+              : t('agenda.header.live.running');
             return (
               <div
                 className="comic-panel-dark flex align-items-center gap-2 sm:gap-3 px-3 py-2 min-w-0 font-bold"
                 style={{ maxWidth: '100%' }}
-                title={`Live-Sitzung aktiv: ${statusText}`}
+                title={t('agenda.header.live.bannerTitle', { status: statusText })}
                 data-testid="live-meeting-active-banner"
               >
                 <span className="relative flex-shrink-0 flex align-items-center">
@@ -635,17 +640,17 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                   />
                 </span>
                 <span className="text-white text-sm sm:text-base white-space-nowrap flex-shrink-0">
-                  <span className="hidden sm:inline">Live-Sitzung aktiv</span>
+                  <span className="hidden sm:inline">{t('agenda.header.live.active')}</span>
                   <span className="sm:hidden">LIVE</span>
                 </span>
                 {agenda.liveMeetingPaused && (
                   <span className="flex align-items-center gap-1 text-gray-400 text-sm white-space-nowrap flex-shrink-0">
                     <i className="mdi mdi-pause" />
-                    <span className="hidden sm:inline">Pausiert</span>
+                    <span className="hidden sm:inline">{t('agenda.header.live.paused')}</span>
                   </span>
                 )}
                 <Button
-                  label="Beitreten"
+                  label={t('agenda.header.live.join')}
                   icon="mdi mdi-arrow-right"
                   iconPos="right"
                   className="p-button-warning comic-button font-bold text-xs sm:text-sm py-2 px-3 flex-shrink-0 ml-1"
@@ -663,10 +668,10 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
       <div className={`flex align-items-center justify-content-between gap-2 ${detailsCollapsed ? 'mb-0' : 'mb-3'}`}>
         <div className="flex align-items-center gap-2 cursor-pointer select-none flex-shrink-0" onClick={toggleDetails} data-testid="section-heading-details">
           <i className="mdi mdi-card-text-outline text-yellow-500 text-2xl sm:text-3xl" style={{ textShadow: '2px 2px 0px #000' }} aria-hidden="true" />
-          <h3 className="comic-font text-2xl sm:text-3xl text-yellow-500 m-0" style={{ textShadow: '2px 2px 0px #000' }}>Details</h3>
+          <h3 className="comic-font text-2xl sm:text-3xl text-yellow-500 m-0" style={{ textShadow: '2px 2px 0px #000' }}>{t('agenda.header.details.heading')}</h3>
         </div>
         {detailsCollapsed && <SectionSummary sectionId="details" text={detailsSummary} />}
-        <SectionCollapseToggle sectionId="details" label="Details" collapsed={detailsCollapsed} onToggle={toggleDetails} />
+        <SectionCollapseToggle sectionId="details" label={t('agenda.header.details.heading')} collapsed={detailsCollapsed} onToggle={toggleDetails} />
       </div>
 
       {/* Layout: Boxen oben/links, Karte unten/rechts */}
@@ -689,8 +694,8 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                   }}
                   showTime
                   hourFormat="24"
-                  dateFormat="dd.mm.yy"
-                  placeholder="Datum & Uhrzeit hinzufügen..."
+                  dateFormat={t('agenda.header.details.calendarDateFormat')}
+                  placeholder={t('agenda.header.details.datePlaceholder')}
                   className="text-white font-bold w-full"
                   inputClassName="bg-transparent text-white font-bold text-sm sm:text-xl border-none p-0 w-full cursor-pointer"
                   panelClassName="comic-panel-dark"
@@ -700,7 +705,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                 icon="pi pi-pencil"
                 rounded
                 text
-                aria-label="Edit Date"
+                aria-label={t('agenda.header.editDate')}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (calendarRef.current) {
@@ -723,7 +728,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
               <div className="flex align-items-center gap-2 sm:gap-3 flex-1 overflow-hidden min-w-0">
                 <i className="pi pi-map-marker text-yellow-500 text-xl sm:text-2xl flex-shrink-0" />
                 <span className={`text-sm sm:text-xl white-space-nowrap overflow-hidden text-overflow-ellipsis font-bold ${agenda.location?.name ? 'text-white' : 'text-white-alpha-60'}`}>
-                  {agenda.location?.name || 'Ort hinzufügen...'}
+                  {agenda.location?.name || t('agenda.header.details.locationPlaceholder')}
                 </span>
               </div>
               <Button
@@ -752,7 +757,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
               <div className="flex align-items-center gap-2 sm:gap-3 flex-1 overflow-hidden min-w-0">
                 <i className="pi pi-book text-yellow-500 text-xl sm:text-2xl flex-shrink-0" />
                 <span className={`text-sm sm:text-xl white-space-nowrap overflow-hidden text-overflow-ellipsis font-bold ${agenda.menuUrl ? 'text-white' : 'text-white-alpha-60'}`}>
-                  {agenda.menuUrl ? 'Speisekarte öffnen' : 'Speisekarte hinzufügen...'}
+                  {agenda.menuUrl ? t('agenda.header.details.menuOpen') : t('agenda.header.details.menuAdd')}
                 </span>
               </div>
               <Button
@@ -775,7 +780,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
               <div className="flex align-items-center gap-2 sm:gap-3 flex-1 overflow-hidden min-w-0">
                 <i className="pi pi-lock text-yellow-500 text-xl sm:text-2xl flex-shrink-0" />
                 <span className="text-white font-bold text-sm sm:text-xl white-space-nowrap overflow-hidden text-overflow-ellipsis">
-                  Schluss: {agenda.closeBeforeHours !== undefined ? agenda.closeBeforeHours : 12}h vorher
+                  {t('agenda.header.details.closeBefore', { hours: agenda.closeBeforeHours !== undefined ? agenda.closeBeforeHours : 12 })}
                 </span>
               </div>
               {isCreator ? (
@@ -796,7 +801,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                   text
                   disabled
                   className="text-gray-600 opacity-40 flex-shrink-0 ml-1 sm:ml-2 cursor-default"
-                  title="Nur der Ersteller kann den Annahmeschluss bearbeiten"
+                  title={t('agenda.header.details.closeBeforeLocked')}
                 />
               )}
             </div>
@@ -808,14 +813,14 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
               onClick={toggleStandardItems}
               title={
                 agenda.liveMeetingActive
-                  ? 'Während einer laufenden Sitzung nicht änderbar'
-                  : 'Begrüßung, Neuer Termin und Location als erste Punkte der Agenda'
+                  ? t('agenda.header.details.standardItemsLive')
+                  : t('agenda.header.details.standardItemsHint')
               }
             >
               <div className="flex align-items-center gap-2 sm:gap-3 flex-1 overflow-hidden min-w-0">
                 <i className="pi pi-list text-yellow-500 text-xl sm:text-2xl flex-shrink-0" />
                 <span className="text-white font-bold text-sm sm:text-xl white-space-nowrap overflow-hidden text-overflow-ellipsis">
-                  Standardpunkte: {agenda.includeStandardItems ? 'An' : 'Aus'}
+                  {t('agenda.header.details.standardItems', { state: agenda.includeStandardItems ? t('agenda.header.details.on') : t('agenda.header.details.off') })}
                 </span>
               </div>
               {isCreator ? (
@@ -824,7 +829,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                   disabled={!!agenda.liveMeetingActive}
                   onChange={() => {}}
                   className="flex-shrink-0 ml-1 sm:ml-2"
-                  aria-label="Standardpunkte umschalten"
+                  aria-label={t('agenda.header.details.standardItemsToggle')}
                 />
               ) : (
                 <Button
@@ -833,7 +838,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                   text
                   disabled
                   className="text-gray-600 opacity-40 flex-shrink-0 ml-1 sm:ml-2 cursor-default"
-                  title="Nur der Ersteller kann die Standardpunkte ändern"
+                  title={t('agenda.header.details.standardItemsLocked')}
                 />
               )}
             </div>
@@ -876,9 +881,9 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
             ) : (
               <div className="bg-gray-700 border-round-lg mb-2 sm:mb-3 p-3 flex flex-column align-items-center justify-content-center text-gray-400 font-bold gap-2 text-center" style={{ height: '350px' }}>
                 <i className="pi pi-map-marker text-yellow-500 text-3xl mb-1" />
-                <span className="block text-sm text-white font-bold">Kein Ort hinterlegt</span>
+                <span className="block text-sm text-white font-bold">{t('agenda.header.details.noLocation')}</span>
                 <Button
-                  label="Meinen Standort anzeigen"
+                  label={t('agenda.header.details.showMyLocation')}
                   icon={isLocating ? 'pi pi-spin pi-spinner' : 'pi pi-compass'}
                   size="small"
                   className="comic-button text-xs py-2 px-3 mt-1"
@@ -925,14 +930,14 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
 
           {editField === 'date' && (
             <div className="flex flex-column gap-2">
-              <label className="text-gray-300 font-bold text-sm">Datum & Uhrzeit wählen:</label>
+              <label className="text-gray-300 font-bold text-sm">{t('agenda.header.edit.chooseDateLabel')}</label>
               <Calendar
                 value={tempValue ? (typeof tempValue === 'string' ? parseISO(tempValue) : tempValue) : null}
                 onChange={(e) => setTempValue(e.value)}
                 showTime
                 hourFormat="24"
-                dateFormat="dd.mm.yy"
-                placeholder="Datum & Uhrzeit wählen..."
+                dateFormat={t('agenda.header.details.calendarDateFormat')}
+                placeholder={t('agenda.header.edit.chooseDatePlaceholder')}
                 className="w-full text-white font-bold"
                 inputClassName="comic-input text-white font-bold p-3 w-full"
                 panelClassName="comic-panel-dark"
@@ -954,7 +959,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                     }
                   }}
                   autoFocus
-                  placeholder="Ort oder Adresse suchen..."
+                  placeholder={t('agenda.header.edit.searchPlaceholder')}
                   className="comic-input text-white flex-1 min-w-0 text-sm p-3"
                 />
                 <div className="flex gap-2 flex-shrink-0 ml-auto sm:ml-0">
@@ -962,13 +967,13 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                     icon={isSearching ? "pi pi-spin pi-spinner" : "pi pi-search"}
                     onClick={() => executeOSMSearch()}
                     className="p-button-warning flex-shrink-0"
-                    title="Suchen"
+                    title={t('agenda.header.edit.search')}
                   />
                   <Button
                     icon={isLocating ? "pi pi-spin pi-spinner" : "pi pi-compass"}
                     onClick={handleUseCurrentLocationInEdit}
                     className="comic-button-secondary flex-shrink-0"
-                    title="Meinen aktuellen Standort verwenden"
+                    title={t('agenda.header.edit.useMyLocation')}
                   />
                 </div>
               </div>
@@ -983,7 +988,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                       style={{ background: '#111827', maxHeight: '300px' }}
                     >
                       <div className="text-xs text-yellow-400 font-bold px-2 py-1 uppercase tracking-wider border-bottom-1 border-gray-700 mb-1">
-                        Suchergebnisse ({searchResults.length}):
+                        {t('agenda.header.edit.results', { count: searchResults.length })}
                       </div>
                       {searchResults.map((place) => {
                         const isSelected = selectedPlace?.place_id === place.place_id;
@@ -1007,7 +1012,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                   ) : (
                     <div className="comic-input p-3 text-center text-gray-400 text-xs sm:text-sm flex flex-column align-items-center justify-content-center flex-1 min-h-6rem md:min-h-0">
                       <i className="pi pi-search text-yellow-500 text-2xl mb-2" />
-                      <span>Gib eine Adresse oder einen Ort ein und klicke auf Suchen</span>
+                      <span>{t('agenda.header.edit.searchHint')}</span>
                     </div>
                   )}
                 </div>
@@ -1056,7 +1061,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                     </MapContainer>
                   ) : (
                     <div className="bg-gray-800 p-3 text-center text-gray-400 text-xs sm:text-sm flex align-items-center justify-content-center flex-1 min-h-24rem" style={{ minHeight: '380px' }}>
-                      <span>Suche ein Ausflugsziel oder gib eine Adresse ein für die Kartenvorschau</span>
+                      <span>{t('agenda.header.edit.mapHint')}</span>
                     </div>
                   )}
                 </div>
@@ -1070,7 +1075,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
 
           {editField === 'closeBeforeHours' && (
             <div className="flex flex-column gap-2">
-              <label className="text-gray-300 font-bold text-sm">Stunden vor Beginn, ab denen keine Punkte mehr hinzugefügt werden können:</label>
+              <label className="text-gray-300 font-bold text-sm">{t('agenda.header.edit.closeBeforeLabel')}</label>
               <InputText type="number" min={0} value={tempValue} onChange={(e) => setTempValue(Number(e.target.value))} autoFocus className="comic-input text-white p-3" />
             </div>
           )}
@@ -1081,10 +1086,10 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
               onClick={() => setEditField(null)}
               className="comic-button-secondary flex-shrink-0"
               style={{ width: '2.8rem', height: '2.8rem' }}
-              title="Abbrechen / Schließen"
+              title={t('agenda.header.edit.close')}
             />
             <Button
-              label="Speichern"
+              label={t('agenda.header.edit.save')}
               icon="pi pi-check"
               onClick={saveEdit}
               className="p-button-warning flex-1"

@@ -3,6 +3,9 @@ import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { format } from 'date-fns';
+import { useTranslation, Trans } from 'react-i18next';
+import i18n from '../i18n';
+import { dateFnsLocale } from '../i18n/format';
 import { v4 as uuidv4 } from 'uuid';
 import SafeQRCode from './SafeQRCode';
 import { getTotpCode } from '../services/totpService';
@@ -62,27 +65,27 @@ export const CARD_COLOR_PALETTE = [
 const colors = CARD_COLOR_PALETTE;
 
 const formatDate = (dateInput?: string | Date) => {
-  if (!dateInput) return 'Unbekannt';
+  if (!dateInput) return i18n.t('agenda.attendees.unknown');
   try {
     const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
-    if (isNaN(date.getTime())) return 'Unbekannt';
+    if (isNaN(date.getTime())) return i18n.t('agenda.attendees.unknown');
 
     const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
     if (diffSec < 60 && diffSec >= -5) {
-      return 'Jetzt online';
+      return i18n.t('agenda.attendees.onlineNow');
     }
     if (diffSec < 3600 && diffSec >= 60) {
       const mins = Math.floor(diffSec / 60);
-      return `Vor ${mins} Min.`;
+      return i18n.t('agenda.attendees.minutesAgo', { count: mins });
     }
     if (diffSec < 86400 && diffSec >= 3600) {
       const hours = Math.floor(diffSec / 3600);
-      return `Vor ${hours} Std.`;
+      return i18n.t('agenda.attendees.hoursAgo', { count: hours });
     }
 
-    return format(date, 'dd.MM.yyyy HH:mm');
+    return format(date, i18n.t('agenda.attendees.lastSeenFormat'), { locale: dateFnsLocale() });
   } catch {
-    return 'Unbekannt';
+    return i18n.t('agenda.attendees.unknown');
   }
 };
 
@@ -99,6 +102,7 @@ const isUserOnline = (lastSeen?: string | Date) => {
 };
 
 function RotatingTotpBadge({ secretGuid, fallbackCode }: { secretGuid?: string; fallbackCode?: string }) {
+  const { t } = useTranslation();
   const [totp, setTotp] = useState(() => {
     if (secretGuid) {
       return getTotpCode(secretGuid, 300);
@@ -126,9 +130,9 @@ function RotatingTotpBadge({ secretGuid, fallbackCode }: { secretGuid?: string; 
       className="absolute bottom-0 left-0 m-1 px-1 text-2xs font-mono opacity-80 hover:opacity-100 text-white flex align-items-center gap-1 cursor-text select-text z-2"
       style={{ userSelect: 'text', WebkitUserSelect: 'text' }}
       onClick={(e) => e.stopPropagation()}
-      title="Dynamischer Einmalcode (TOTP)"
+      title={t('agenda.attendees.totpTitle')}
     >
-      <span className="select-text" style={{ userSelect: 'text', WebkitUserSelect: 'text' }}>Code: {displayCode}</span>
+      <span className="select-text" style={{ userSelect: 'text', WebkitUserSelect: 'text' }}>{t('agenda.attendees.code', { code: displayCode })}</span>
       {secretGuid && (
         <span className="text-yellow-400 font-bold ml-1 opacity-90" style={{ fontSize: '0.75rem' }}>
           ⏱️ {formatTimer(totp.remainingSeconds)}
@@ -139,6 +143,7 @@ function RotatingTotpBadge({ secretGuid, fallbackCode }: { secretGuid?: string; 
 }
 
 export default function AgendaAttendees({ agendaId, attendees, items = [], currentUser, isCreator, onAdd, onUpdateAgenda, onSwitchUser: _onSwitchUser, onOpenProfile }: Props) {
+  const { t } = useTranslation();
   const [attendeesCollapsed, toggleAttendees] = useCollapsedSection('attendees');
   const [visible, setVisible] = useState(false);
   const [newName, setNewName] = useState('');
@@ -369,12 +374,12 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
       <div className={`flex align-items-center justify-content-between gap-2 ${attendeesCollapsed ? 'mb-0' : 'mb-3'}`}>
         <div className="flex align-items-center gap-2 cursor-pointer select-none flex-shrink-0" onClick={toggleAttendees} data-testid="section-heading-attendees">
           <i className="mdi mdi-account-group text-yellow-500 text-2xl sm:text-3xl" style={{ textShadow: '2px 2px 0px #000' }} aria-hidden="true" />
-          <h3 className="comic-font text-2xl sm:text-3xl text-yellow-500 m-0" style={{ textShadow: '2px 2px 0px #000' }}>Personen</h3>
+          <h3 className="comic-font text-2xl sm:text-3xl text-yellow-500 m-0" style={{ textShadow: '2px 2px 0px #000' }}>{t('agenda.attendees.heading')}</h3>
         </div>
         {attendeesCollapsed && (
-          <SectionSummary sectionId="attendees" text={`${attendees.length} ${attendees.length === 1 ? 'Person' : 'Personen'}`} />
+          <SectionSummary sectionId="attendees" text={t('agenda.attendees.summary', { count: attendees.length })} />
         )}
-        <SectionCollapseToggle sectionId="attendees" label="Personen" collapsed={attendeesCollapsed} onToggle={toggleAttendees} />
+        <SectionCollapseToggle sectionId="attendees" label={t('agenda.attendees.heading')} collapsed={attendeesCollapsed} onToggle={toggleAttendees} />
       </div>
       
       {!attendeesCollapsed && (
@@ -408,7 +413,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
               >
                 {isSelf && (
                   <div className="corner-banderole">
-                    Das bist du
+                    {t('agenda.attendees.youBadge')}
                   </div>
                 )}
                 <div className="flex h-full text-white p-3 sm:p-4 align-items-center">
@@ -440,7 +445,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
                           }}
                           className="absolute bottom-0 right-0 bg-yellow-500 text-black border-circle border-1 border-black p-1 flex align-items-center justify-content-center cursor-pointer hover:scale-110 transition-transform shadow-2"
                           style={{ width: '1.8rem', height: '1.8rem', margin: '0 0.25rem -0.25rem 0' }}
-                          title="Profilbild ändern"
+                          title={t('agenda.attendees.changeAvatar')}
                         >
                           <i className="pi pi-camera text-xs font-bold" />
                         </button>
@@ -464,7 +469,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
                             }}
                             className="bg-black-alpha-40 hover:bg-yellow-500 hover:text-black text-white-alpha-80 border-circle border-1 border-white-alpha-30 p-1 flex align-items-center justify-content-center cursor-pointer transition-colors"
                             style={{ width: '1.75rem', height: '1.75rem' }}
-                            title="Person-Identität per QR-Code übertragen"
+                            title={t('agenda.attendees.transferIdentity')}
                           >
                             <i className="pi pi-qrcode text-xs font-bold" />
                           </button>
@@ -476,7 +481,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
                             }}
                             className="bg-black-alpha-40 hover:bg-yellow-500 hover:text-black text-yellow-400 border-circle border-1 border-white-alpha-30 p-1 flex align-items-center justify-content-center cursor-pointer transition-colors"
                             style={{ width: '1.75rem', height: '1.75rem' }}
-                            title="Große Personenkarte & Erfolge ansehen"
+                            title={t('agenda.attendees.openProfile')}
                           >
                             <i className="mdi mdi-trophy text-xs font-bold" />
                           </button>
@@ -487,7 +492,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
                             }}
                             className="bg-black-alpha-40 hover:bg-yellow-500 hover:text-black text-white-alpha-80 border-circle border-1 border-white-alpha-30 p-1 flex align-items-center justify-content-center cursor-pointer transition-colors"
                             style={{ width: '1.75rem', height: '1.75rem' }}
-                            title="Eigene Daten bearbeiten"
+                            title={t('agenda.attendees.editSelf')}
                           >
                             <i className="pi pi-pencil text-xs font-bold" />
                           </button>
@@ -502,7 +507,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
                             }}
                             className="bg-black-alpha-40 hover:bg-red-600 hover:text-white text-red-400 border-circle border-1 border-white-alpha-30 p-1 flex align-items-center justify-content-center cursor-pointer transition-colors"
                             style={{ width: '1.75rem', height: '1.75rem' }}
-                            title="Teilnehmer aus Agenda entfernen"
+                            title={t('agenda.attendees.removeAttendee')}
                             data-testid={`delete-attendee-btn-${att.name}`}
                           >
                             <i className="pi pi-trash text-xs font-bold" />
@@ -513,7 +518,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
                     
                     <div className="flex flex-column gap-1 text-xs sm:text-sm text-white-alpha-90">
                       <div>
-                        <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">E-Mail</strong>
+                        <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">{t('agenda.attendees.email')}</strong>
                         {att.email ? (
                           <a
                             href={`mailto:${att.email}`}
@@ -533,23 +538,23 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
                               className="m-0 p-0 line-height-1 text-white-alpha-50 hover:text-yellow-300 flex align-items-center gap-1 cursor-pointer italic"
                             >
                               <i className="mdi mdi-email-plus-outline text-xs flex-shrink-0" />
-                              <span>E-Mail hinzufügen...</span>
+                              <span>{t('agenda.attendees.addEmail')}</span>
                             </span>
                           ) : (
-                            <span className="m-0 p-0 line-height-1 text-white-alpha-40 italic">Keine E-Mail</span>
+                            <span className="m-0 p-0 line-height-1 text-white-alpha-40 italic">{t('agenda.attendees.noEmail')}</span>
                           )
                         )}
                       </div>
                       <div>
-                        <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">Zuletzt online</strong>
+                        <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">{t('agenda.attendees.lastOnline')}</strong>
                         <span className={`m-0 p-0 line-height-1 ${online ? 'text-green-300 font-bold' : ''}`}>
                           {formatDate(att.lastSeen)}
                         </span>
                       </div>
                       <div>
-                        <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">Erstellte Punkte</strong>
+                        <strong className="block text-3xs sm:text-xs text-white-alpha-60 uppercase tracking-wide mt-1 mb-0">{t('agenda.attendees.createdItems')}</strong>
                         <span className="m-0 p-0 line-height-1 font-bold text-yellow-300">
-                          {count} Punkte
+                          {t('agenda.attendees.itemsCount', { count })}
                         </span>
                       </div>
 
@@ -587,7 +592,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
             onClick={() => setVisible(true)}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setVisible(true)}
             className="flex flex-column align-items-center justify-content-center cursor-pointer transition-transform hover:scale-102 w-full md:w-auto select-none"
-            title="Person hinzufügen"
+            title={t('agenda.attendees.addPerson')}
             style={{ 
               maxWidth: '340px',
               minWidth: '240px',
@@ -601,7 +606,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
             }}
           >
             <i className="pi pi-plus text-3xl sm:text-4xl text-white mb-2" />
-            <span className="font-bold text-white text-base sm:text-lg">Person hinzufügen</span>
+            <span className="font-bold text-white text-base sm:text-lg">{t('agenda.attendees.addPerson')}</span>
           </div>
         </div>
       )}
@@ -611,7 +616,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
         header={
           <div className="flex align-items-center gap-2">
             <i className="pi pi-user-plus text-yellow-400 text-xl" />
-            <span>Neue Person hinzufügen</span>
+            <span>{t('agenda.attendees.addDialogTitle')}</span>
           </div>
         } 
         visible={visible} 
@@ -625,7 +630,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
           <div className="p-inputgroup">
             <span className="p-inputgroup-addon bg-gray-700 border-gray-600"><i className="pi pi-user"></i></span>
             <InputText 
-              placeholder="Name der Person..." 
+              placeholder={t('agenda.attendees.namePlaceholder')}
               value={newName} 
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
@@ -637,14 +642,14 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
             <span className="p-inputgroup-addon bg-gray-700 border-gray-600"><i className="mdi mdi-email text-yellow-400"></i></span>
             <InputText 
               type="email"
-              placeholder="E-Mail-Adresse (optional)" 
+              placeholder={t('agenda.attendees.emailOptional')}
               value={newEmail} 
               onChange={(e) => setNewEmail(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
               className="bg-gray-800 text-white border-gray-600"
             />
           </div>
-          <Button label="Hinzufügen" icon="pi pi-check" onClick={handleAdd} className="p-button-warning" disabled={!newName.trim()} />
+          <Button label={t('agenda.attendees.add')} icon="pi pi-check" onClick={handleAdd} className="p-button-warning" disabled={!newName.trim()} />
         </div>
       </Dialog>
 
@@ -653,7 +658,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
         header={
           <div className="flex align-items-center gap-2">
             <i className="pi pi-user-edit text-yellow-400 text-xl" />
-            <span>Person bearbeiten</span>
+            <span>{t('agenda.attendees.editDialogTitle')}</span>
           </div>
         }
         visible={editModalVisible}
@@ -664,7 +669,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
         blockScroll
       >
         <div className="flex flex-column gap-3 pt-3">
-          <label className="text-sm font-bold text-gray-300">Name ändern:</label>
+          <label className="text-sm font-bold text-gray-300">{t('agenda.attendees.changeName')}</label>
           <div className="p-inputgroup">
             <span className="p-inputgroup-addon bg-gray-700 border-gray-600"><i className="pi pi-user"></i></span>
             <InputText
@@ -676,12 +681,12 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
             />
           </div>
 
-          <label className="text-sm font-bold text-gray-300 mt-2">E-Mail-Adresse (nur für dich selbst bearbeitbar):</label>
+          <label className="text-sm font-bold text-gray-300 mt-2">{t('agenda.attendees.emailSelfOnly')}</label>
           <div className="p-inputgroup">
             <span className="p-inputgroup-addon bg-gray-700 border-gray-600"><i className="mdi mdi-email text-yellow-400"></i></span>
             <InputText
               type="email"
-              placeholder="name@beispiel.de"
+              placeholder={t('agenda.attendees.emailPlaceholder')}
               value={editEmail}
               onChange={(e) => setEditEmail(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSaveEditAttendee()}
@@ -689,7 +694,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
             />
           </div>
 
-          <label className="text-sm font-bold text-gray-300 mt-2">Kartenfarbe wählen:</label>
+          <label className="text-sm font-bold text-gray-300 mt-2">{t('agenda.attendees.chooseCardColorLabel')}</label>
           <div className="flex flex-wrap gap-2 py-1">
             {CARD_COLOR_PALETTE.map((c, i) => (
               <div
@@ -697,20 +702,20 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
                 onClick={() => setEditCardColor(c)}
                 className={`cursor-pointer border-circle border-2 transition-transform hover:scale-110 shadow-2 ${editCardColor === c ? 'border-yellow-400 scale-125' : 'border-black opacity-80'}`}
                 style={{ width: '1.8rem', height: '1.8rem', background: c }}
-                title="Kartenfarbe wählen"
+                title={t('agenda.attendees.chooseCardColor')}
               />
             ))}
           </div>
 
           <div className="flex gap-2 mt-3">
             <Button
-              label="Löschen"
+              label={t('agenda.attendees.delete')}
               icon="pi pi-trash"
               className="p-button-danger p-button-outlined flex-1 text-sm"
               onClick={() => editingAttendee && handleRequestDeleteAttendee(editingAttendee)}
             />
             <Button
-              label="Speichern"
+              label={t('agenda.attendees.save')}
               icon="pi pi-check"
               className="p-button-warning flex-1 text-sm"
               disabled={!editName.trim()}
@@ -725,7 +730,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
         header={
           <div className="flex align-items-center gap-2">
             <i className="pi pi-image text-yellow-400 text-xl" />
-            <span>Profilbild ändern</span>
+            <span>{t('agenda.attendees.changeAvatar')}</span>
           </div>
         }
         visible={avatarModalVisible}
@@ -736,7 +741,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
         blockScroll
       >
         <div className="flex flex-column gap-3 pt-3">
-          <label className="text-xs sm:text-sm font-bold text-gray-300">Profilbild von Gerät wählen oder Bild-URL eingeben:</label>
+          <label className="text-xs sm:text-sm font-bold text-gray-300">{t('agenda.attendees.avatarHint')}</label>
           
           <div className="flex gap-2 align-items-center flex-wrap">
             <input
@@ -751,7 +756,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
               className="p-button p-button-outlined p-button-warning cursor-pointer flex align-items-center gap-2 text-xs sm:text-sm py-2 px-3 border-round"
             >
               <i className="pi pi-upload"></i>
-              <span>Bild hochladen</span>
+              <span>{t('agenda.attendees.uploadImage')}</span>
             </label>
           </div>
 
@@ -767,22 +772,22 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
 
           {avatarUrlInput && (
             <div className="flex flex-column align-items-center gap-2 mt-2">
-              <span className="text-xs text-gray-400">Vorschau:</span>
-              <img src={avatarUrlInput} alt="Vorschau" style={{ width: '4.5rem', height: '4.5rem', objectFit: 'cover' }} className="border-circle border-2 border-yellow-500" />
+              <span className="text-xs text-gray-400">{t('agenda.attendees.previewLabel')}</span>
+              <img src={avatarUrlInput} alt={t('agenda.attendees.previewAlt')} style={{ width: '4.5rem', height: '4.5rem', objectFit: 'cover' }} className="border-circle border-2 border-yellow-500" />
             </div>
           )}
 
           <div className="flex gap-2 mt-3">
             {avatarUrlInput && (
               <Button
-                label="Entfernen"
+                label={t('agenda.attendees.remove')}
                 icon="pi pi-trash"
                 className="p-button-danger p-button-outlined flex-1 text-xs sm:text-sm"
                 onClick={() => setAvatarUrlInput('')}
               />
             )}
             <Button
-              label="Speichern"
+              label={t('agenda.attendees.save')}
               icon="pi pi-check"
               className="p-button-warning flex-1 text-xs sm:text-sm"
               loading={uploadingAvatar}
@@ -798,7 +803,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
           header={
             <div className="flex align-items-center gap-2">
               <i className="pi pi-qrcode text-yellow-400 text-xl" />
-              <span>Identität übertragen ({qrUser.name})</span>
+              <span>{t('agenda.attendees.transferTitle', { name: qrUser.name })}</span>
             </div>
           }
           visible={qrModalVisible}
@@ -813,7 +818,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
         >
           <div className="flex flex-column align-items-center gap-3 pt-2 pb-2">
             <p className="text-sm text-gray-300 m-0">
-              Scanne diesen QR-Code mit deinem Smartphone oder einem anderen Gerät, um dich dort sofort als <strong>{qrUser.name}</strong> anzumelden.
+              <Trans i18nKey="agenda.attendees.transferText" values={{ name: qrUser.name }} components={{ strong: <strong /> }} />
             </p>
             <div className="p-3 bg-white border-round-xl border-3 border-black shadow-4">
               <SafeQRCode
@@ -833,7 +838,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
               />
             </div>
             <div className="text-xs text-yellow-400 font-bold">
-              ⚡ FlashAgenda Person-Transfer
+              {t('agenda.attendees.transferBrand')}
             </div>
           </div>
         </Dialog>
@@ -844,7 +849,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
         header={
           <div className="flex align-items-center gap-2 text-red-400">
             <i className="pi pi-exclamation-triangle text-xl" />
-            <span className="font-bold">Teilnehmer entfernen</span>
+            <span className="font-bold">{t('agenda.attendees.removeDialogTitle')}</span>
           </div>
         }
         visible={confirmDeleteVisible}
@@ -859,11 +864,15 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
       >
         <div className="flex flex-column gap-3 pt-2">
           <p className="text-white text-sm m-0 line-height-3">
-            Möchtest du <strong className="text-yellow-400">„{attendeeToDelete?.name || editingAttendee?.name}“</strong> wirklich aus der Agenda entfernen?
+            <Trans
+              i18nKey="agenda.attendees.removeConfirm"
+              values={{ name: attendeeToDelete?.name || editingAttendee?.name || '' }}
+              components={{ strong: <strong className="text-yellow-400" /> }}
+            />
           </p>
           <div className="flex gap-2 justify-content-end mt-2">
             <Button
-              label="Abbrechen"
+              label={t('agenda.attendees.cancel')}
               className="comic-button-secondary p-button-sm text-xs"
               onClick={() => {
                 setConfirmDeleteVisible(false);
@@ -871,7 +880,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
               }}
             />
             <Button
-              label="Entfernen"
+              label={t('agenda.attendees.remove')}
               icon="pi pi-trash"
               className="comic-button-danger p-button-sm text-xs font-bold"
               onClick={handleExecuteDeleteAttendee}

@@ -3,6 +3,7 @@ import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { RadioButton } from 'primereact/radiobutton';
 import { Checkbox } from 'primereact/checkbox';
+import { useTranslation } from 'react-i18next';
 
 export interface IPollOption {
   id: string;
@@ -35,6 +36,7 @@ export const PollVoteModal: React.FC<PollVoteModalProps> = ({
 }) => {
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (poll && currentUserId) {
@@ -97,7 +99,7 @@ export const PollVoteModal: React.FC<PollVoteModalProps> = ({
       header={
         <div className="flex align-items-center gap-2">
           <i className="pi pi-chart-bar text-yellow-400 text-xl" />
-          <span>Abstimmung</span>
+          <span>{t('timeline.poll.title')}</span>
         </div>
       }
       visible={visible}
@@ -111,14 +113,14 @@ export const PollVoteModal: React.FC<PollVoteModalProps> = ({
 
         <div className="mb-4">
           <p className="text-gray-300 text-sm font-bold m-0 mb-1 uppercase tracking-wider">
-            Frage / Thema
+            {t('timeline.poll.questionLabel')}
           </p>
           <h4 className="m-0 text-white text-base sm:text-lg font-bold">
             {questionText}
           </h4>
           {poll.allowMultiple && (
             <span className="text-yellow-400 text-xs font-bold mt-1 inline-block">
-              (Mehrfachauswahl möglich)
+              {t('timeline.poll.multipleAllowed')}
             </span>
           )}
         </div>
@@ -164,13 +166,13 @@ export const PollVoteModal: React.FC<PollVoteModalProps> = ({
 
         <div className="flex justify-content-end gap-2 pt-2 border-top-1 border-gray-700">
           <Button
-            label="Abbrechen"
+            label={t('timeline.poll.cancel')}
             icon="pi pi-times"
             onClick={onHide}
             className="comic-button-secondary p-button-sm"
           />
           <Button
-            label="Stimme abgeben"
+            label={t('timeline.poll.submit')}
             icon="pi pi-check"
             onClick={handleSubmit}
             loading={submitting}

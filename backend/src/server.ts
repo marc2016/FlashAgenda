@@ -13,7 +13,7 @@ const PORT: number = parseInt(process.env.PORT || '3188', 10);
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10000,
-  message: { message: 'Zu viele Anfragen von dieser IP, bitte versuche es später erneut.' },
+  message: { code: 'RATE_LIMITED', message: 'Zu viele Anfragen von dieser IP, bitte versuche es später erneut.' },
   standardHeaders: true,
   legacyHeaders: false,
   skip: (req) => req.method === 'GET' || req.originalUrl.includes('/ping') || req.url.includes('/ping')

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 export const PERSON_COLOR_PALETTE = [
   '#0a4b7c', // Deep Navy
@@ -84,6 +85,7 @@ export const PersonChip: React.FC<PersonChipProps> = ({
   onClick,
   showAvatar = true,
 }) => {
+  const { t } = useTranslation();
   const isPending = status === 'pending';
   const isSystem = name?.trim().toLowerCase() === 'system';
 
@@ -115,7 +117,7 @@ export const PersonChip: React.FC<PersonChipProps> = ({
   }[size];
 
   const chipColor = isSystem ? '#334155' : color;
-  const chipTitle = title || (isSystem ? 'Automatisch übernommener Punkt (System)' : name);
+  const chipTitle = title || (isSystem ? t('agenda.personChip.systemItem') : name);
 
   return (
     <span
@@ -162,7 +164,7 @@ export const PersonChip: React.FC<PersonChipProps> = ({
       <span className="white-space-nowrap overflow-hidden text-overflow-ellipsis">{name}</span>
       {status === 'pending' && (
         <span className="text-yellow-300 text-2xs font-normal italic ml-1 flex-shrink-0">
-          (ausstehend)
+          {t('agenda.personChip.pending')}
         </span>
       )}
     </span>

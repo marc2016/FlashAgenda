@@ -6,7 +6,9 @@ import { Dialog } from 'primereact/dialog';
 import { Password } from 'primereact/password';
 import { Tag } from 'primereact/tag';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
+import { useTranslation } from 'react-i18next';
 import { intlLocale } from '../i18n/format';
+import { apiErrorText } from '../i18n/apiError';
 
 export default function AdminPage() {
   const [agendas, setAgendas] = useState<any[]>([]);
@@ -14,6 +16,7 @@ export default function AdminPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
 
   // Change password state
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -47,22 +50,25 @@ export default function AdminPage() {
       }
 
       if (!response.ok) {
-        throw new Error('Fehler beim Laden der Agenden');
+        throw new Error(i18n.t('admin.errors.loadAgendas'));
       }
 
       const data = await response.json();
       setAgendas(data);
     } catch (err: any) {
-      setError(err.message || 'Fehler beim Laden der Agenden');
+      setError(err.message || i18n.t('admin.errors.loadAgendas'));
     } finally {
       setLoading(false);
     }
-  }, [navigate]);
+  }, [navigate, i18n]);
 
   useEffect(() => {
-    document.title = 'Admin-Verwaltung | FlashAgenda';
     fetchAgendas();
   }, [fetchAgendas]);
+
+  useEffect(() => {
+    document.title = t('admin.documentTitle');
+  }, [t, i18n.language]);
 
   const handleLogout = () => {
     localStorage.removeItem('flashagenda_admin_token');
@@ -82,23 +88,23 @@ export default function AdminPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Fehler beim Ändern des Archiv-Status');
+        throw new Error(t('admin.errors.toggleArchive'));
       }
 
       const updated = await response.json();
       setAgendas(prev => prev.map(a => a._id === updated._id ? updated : a));
     } catch (err: any) {
-      alert(err.message || 'Fehler beim Archivieren');
+      alert(err.message || t('admin.errors.archive'));
     }
   };
 
   const handleDeleteAgenda = (agenda: any) => {
     confirmDialog({
-      message: `Bist du sicher, dass du die Agenda "${agenda.title}" dauerhaft löschen möchtest? Dies kann nicht rückgängig gemacht werden.`,
-      header: 'Agenda löschen',
+      message: t('admin.confirmDelete.message', { title: agenda.title }),
+      header: t('admin.confirmDelete.header'),
       icon: 'pi pi-exclamation-triangle text-red-500',
-      acceptLabel: 'Ja, dauerhaft löschen',
-      rejectLabel: 'Abbrechen',
+      acceptLabel: t('admin.confirmDelete.accept'),
+      rejectLabel: t('admin.confirmDelete.reject'),
       acceptClassName: 'p-button-danger comic-button font-bold',
       rejectClassName: 'p-button-text p-button-secondary',
       accept: async () => {
@@ -114,12 +120,12 @@ export default function AdminPage() {
           });
 
           if (!response.ok) {
-            throw new Error('Fehler beim Löschen der Agenda');
+            throw new Error(t('admin.errors.deleteAgenda'));
           }
 
           setAgendas(prev => prev.filter(a => a._id !== agenda._id));
         } catch (err: any) {
-          alert(err.message || 'Fehler beim Löschen');
+          alert(err.message || t('admin.errors.delete'));
         }
       }
     });
@@ -146,11 +152,11 @@ export default function AdminPage() {
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || 'Fehler beim Ändern des Passworts');
+        throw new Error(apiErrorText(data, t('admin.errors.changePassword')));
       }
 
       localStorage.setItem('flashagenda_admin_token', data.token);
-      setPasswordSuccess('Passwort wurde erfolgreich geändert!');
+      setPasswordSuccess(t('admin.passwordDialog.success'));
       setOldPassword('');
       setNewPassword('');
       setTimeout(() => {
@@ -158,7 +164,7 @@ export default function AdminPage() {
         setPasswordSuccess('');
       }, 1500);
     } catch (err: any) {
-      setPasswordError(err.message || 'Fehler beim Ändern des Passworts');
+      setPasswordError(err.message || t('admin.errors.changePassword'));
     } finally {
       setPasswordLoading(false);
     }
@@ -183,26 +189,26 @@ export default function AdminPage() {
             <i className="pi pi-shield text-2xl" />
           </div>
           <div>
-            <h1 className="comic-font text-2xl md:text-3xl m-0 text-yellow-400">FlashAgenda Admin</h1>
-            <p className="m-0 text-xs text-gray-300">Übersicht und Verwaltung aller gespeicherten Agenden</p>
+            <h1 className="comic-font text-2xl md:text-3xl m-0 text-yellow-400">{t('admin.header.title')}</h1>
+            <p className="m-0 text-xs text-gray-300">{t('admin.header.subtitle')}</p>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Button
-            label="Passwort ändern"
+            label={t('admin.header.changePassword')}
             icon="pi pi-key"
             onClick={() => setShowPasswordModal(true)}
             className="p-button-warning comic-button p-button-sm font-bold"
           />
           <Button
-            label="Hauptseite"
+            label={t('admin.header.home')}
             icon="pi pi-home"
             onClick={() => navigate('/')}
             className="comic-button-secondary p-button-sm font-bold"
           />
           <Button
-            label="Abmelden"
+            label={t('admin.header.logout')}
             icon="pi pi-sign-out"
             onClick={handleLogout}
             className="p-button-danger comic-button p-button-sm font-bold"
@@ -219,7 +225,7 @@ export default function AdminPage() {
               <i className="pi pi-search" />
             </span>
             <InputText
-              placeholder="Agenda suchen nach Titel oder Ersteller..."
+              placeholder={t('admin.list.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="p-inputtext-sm"
@@ -228,14 +234,14 @@ export default function AdminPage() {
 
           <div className="flex align-items-center gap-2">
             <span className="text-xs text-gray-300 font-bold">
-              Gesamt: {filteredAgendas.length} Agenden
+              {t('admin.list.total', { count: filteredAgendas.length })}
             </span>
             <Button
               icon="pi pi-refresh"
               onClick={fetchAgendas}
               loading={loading}
               className="p-button-text p-button-warning p-button-sm"
-              title="Aktualisieren"
+              title={t('admin.list.refresh')}
             />
           </div>
         </div>
@@ -251,33 +257,33 @@ export default function AdminPage() {
         {loading ? (
           <div className="text-center p-6 text-gray-300">
             <i className="pi pi-spin pi-spinner text-4xl text-yellow-400 mb-3" />
-            <p className="font-bold">Lade Agenden...</p>
+            <p className="font-bold">{t('admin.list.loading')}</p>
           </div>
         ) : filteredAgendas.length === 0 ? (
           <div className="text-center p-6 text-gray-400 bg-black-alpha-30 border-round">
             <i className="pi pi-folder-open text-4xl mb-3 text-yellow-400 opacity-60" />
-            <p className="font-bold m-0">Keine Agenden gefunden.</p>
+            <p className="font-bold m-0">{t('admin.list.empty')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-bottom-2 border-yellow-400 text-yellow-400 text-sm uppercase tracking-wider bg-black-alpha-30">
-                  <th className="p-3">Titel</th>
-                  <th className="p-3">Erstellt am</th>
-                  <th className="p-3">Ersteller / Erster Teilnehmer</th>
-                  <th className="p-3 text-center">Teilnehmer</th>
-                  <th className="p-3 text-center">Punkte</th>
-                  <th className="p-3 text-center">Status</th>
-                  <th className="p-3 text-right">Aktionen</th>
+                  <th className="p-3">{t('admin.table.title')}</th>
+                  <th className="p-3">{t('admin.table.createdAt')}</th>
+                  <th className="p-3">{t('admin.table.creator')}</th>
+                  <th className="p-3 text-center">{t('admin.table.attendees')}</th>
+                  <th className="p-3 text-center">{t('admin.table.items')}</th>
+                  <th className="p-3 text-center">{t('admin.table.status')}</th>
+                  <th className="p-3 text-right">{t('admin.table.actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredAgendas.map((agenda) => {
                   const createdAtFormatted = agenda.createdAt 
                     ? new Date(agenda.createdAt).toLocaleDateString(intlLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-                    : 'Unbekannt';
-                  const creatorName = agenda.createdBy || agenda.attendees?.[0]?.name || 'Unbekannt';
+                    : t('admin.list.unknown');
+                  const creatorName = agenda.createdBy || agenda.attendees?.[0]?.name || t('admin.list.unknown');
                   const attendeesCount = agenda.attendees?.length || 0;
                   const itemsCount = agenda.items?.length || 0;
 
@@ -292,7 +298,7 @@ export default function AdminPage() {
                           className="font-bold text-white hover:text-yellow-400 no-underline text-base flex align-items-center gap-2"
                         >
                           <i className="pi pi-external-link text-xs text-yellow-400 opacity-70" />
-                          <span>{agenda.title || 'Unbenannte Agenda'}</span>
+                          <span>{agenda.title || t('admin.list.untitled')}</span>
                         </Link>
                         <div className="text-xs text-gray-400 font-mono mt-1 opacity-70">
                           ID: {agenda._id}
@@ -317,26 +323,26 @@ export default function AdminPage() {
                       </td>
                       <td className="p-3 text-center">
                         {agenda.isArchived ? (
-                          <Tag value="Archiviert" severity="warning" icon="pi pi-lock" />
+                          <Tag value={t('admin.status.archived')} severity="warning" icon="pi pi-lock" />
                         ) : (
-                          <Tag value="Aktiv" severity="success" icon="pi pi-check-circle" />
+                          <Tag value={t('admin.status.active')} severity="success" icon="pi pi-check-circle" />
                         )}
                       </td>
                       <td className="p-3 text-right white-space-nowrap">
                         <div className="flex justify-content-end gap-2">
                           <Button
-                            label={agenda.isArchived ? 'Aktivieren' : 'Archivieren'}
+                            label={agenda.isArchived ? t('admin.actions.activate') : t('admin.actions.archive')}
                             icon={agenda.isArchived ? 'pi pi-unlock' : 'pi pi-lock'}
                             onClick={() => handleToggleArchive(agenda)}
                             className={agenda.isArchived ? 'p-button-success p-button-sm text-xs font-bold' : 'p-button-warning p-button-sm text-xs font-bold'}
-                            title={agenda.isArchived ? 'Agenda wieder schreibbar machen' : 'Agenda sperren & schreibgeschützt machen'}
+                            title={agenda.isArchived ? t('admin.actions.activateTitle') : t('admin.actions.archiveTitle')}
                           />
                           <Button
-                            label="Löschen"
+                            label={t('admin.actions.delete')}
                             icon="pi pi-trash"
                             onClick={() => handleDeleteAgenda(agenda)}
                             className="p-button-danger p-button-sm text-xs font-bold"
-                            title="Agenda dauerhaft löschen"
+                            title={t('admin.actions.deleteTitle')}
                           />
                         </div>
                       </td>
@@ -354,7 +360,7 @@ export default function AdminPage() {
         header={
           <div className="flex align-items-center gap-2">
             <i className="pi pi-key text-yellow-400 text-xl" />
-            <span>Admin-Passwort ändern</span>
+            <span>{t('admin.passwordDialog.title')}</span>
           </div>
         }
         visible={showPasswordModal}
@@ -365,26 +371,26 @@ export default function AdminPage() {
       >
         <form onSubmit={handleChangePassword} className="flex flex-column gap-3 pt-2">
           <div className="flex flex-column gap-1">
-            <label className="text-xs font-bold text-gray-400">Aktuelles Admin-Passwort</label>
+            <label className="text-xs font-bold text-gray-400">{t('admin.passwordDialog.currentLabel')}</label>
             <Password
               value={oldPassword}
               onChange={(e) => { setOldPassword(e.target.value); setPasswordError(''); }}
               toggleMask
               feedback={false}
-              placeholder="Aktuelles Passwort"
+              placeholder={t('admin.passwordDialog.currentPlaceholder')}
               className="w-full"
               inputClassName="w-full"
             />
           </div>
 
           <div className="flex flex-column gap-1">
-            <label className="text-xs font-bold text-gray-400">Neues Admin-Passwort</label>
+            <label className="text-xs font-bold text-gray-400">{t('admin.passwordDialog.newLabel')}</label>
             <Password
               value={newPassword}
               onChange={(e) => { setNewPassword(e.target.value); setPasswordError(''); }}
               toggleMask
               feedback={false}
-              placeholder="Neues Passwort (min. 4 Zeichen)"
+              placeholder={t('admin.passwordDialog.newPlaceholder')}
               className="w-full"
               inputClassName="w-full"
             />
@@ -407,14 +413,14 @@ export default function AdminPage() {
           <div className="flex justify-content-end gap-2 mt-2">
             <Button
               type="button"
-              label="Abbrechen"
+              label={t('admin.passwordDialog.cancel')}
               icon="pi pi-times"
               className="p-button-text p-button-secondary text-sm"
               onClick={() => setShowPasswordModal(false)}
             />
             <Button
               type="submit"
-              label="Speichern"
+              label={t('admin.passwordDialog.save')}
               icon="pi pi-check"
               loading={passwordLoading}
               className="p-button-warning comic-button font-bold text-sm"

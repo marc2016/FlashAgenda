@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from 'primereact/button';
+import { useTranslation } from 'react-i18next';
 import { isPasskeySupported, listPasskeys, registerPasskey, describePasskeyError, ownProofCode } from '../services/passkeyService';
 
 const DISMISS_KEY = 'flashagenda_passkey_hint_dismissed';
@@ -13,6 +14,7 @@ interface Props {
  * Goes away for good once dismissed or once a passkey exists.
  */
 export default function PasskeyHintBanner({ currentUser }: Props) {
+  const { t } = useTranslation();
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,12 +68,12 @@ export default function PasskeyHintBanner({ currentUser }: Props) {
         </div>
         <div>
           <h4 className="m-0 text-white font-bold text-base comic-font">
-            {done ? 'Passkey eingerichtet!' : 'Nächstes Mal mit Passkey?'}
+            {done ? t('home.passkeyHint.doneTitle') : t('home.passkeyHint.title')}
           </h4>
           <p className="m-0 text-xs text-yellow-300">
             {done
-              ? 'Auf diesem Gerät meldest du dich ab jetzt per Fingerabdruck oder Gesicht an.'
-              : error || 'Fingerabdruck oder Face ID statt Code eintippen. Dauert nur einen Moment.'}
+              ? t('home.passkeyHint.doneText')
+              : error || t('home.passkeyHint.text')}
           </p>
         </div>
       </div>
@@ -79,7 +81,7 @@ export default function PasskeyHintBanner({ currentUser }: Props) {
       {!done && (
         <div className="flex align-items-center gap-2 w-full sm:w-auto justify-content-end">
           <Button
-            label="PASSKEY EINRICHTEN"
+            label={t('home.passkeyHint.register')}
             icon="pi pi-shield"
             data-testid="passkey-hint-register"
             loading={busy}
@@ -87,7 +89,7 @@ export default function PasskeyHintBanner({ currentUser }: Props) {
             className="comic-button p-button-sm font-bold bg-yellow-400 text-black border-black border-2"
           />
           <Button
-            label="Nicht mehr fragen"
+            label={t('home.passkeyHint.dismiss')}
             data-testid="passkey-hint-dismiss"
             onClick={dismiss}
             className="p-button-text p-button-plain p-button-sm text-white hover:bg-black-alpha-20"

@@ -3,6 +3,8 @@ import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { Password } from 'primereact/password';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { apiErrorText } from '../i18n/apiError';
 
 interface Props {
   visible: boolean;
@@ -14,6 +16,7 @@ export default function AdminLoginModal({ visible, onHide }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -31,7 +34,7 @@ export default function AdminLoginModal({ visible, onHide }: Props) {
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || 'Anmeldung fehlgeschlagen');
+        throw new Error(apiErrorText(data, t('admin.login.failed')));
       }
 
       localStorage.setItem('flashagenda_admin_token', data.token);
@@ -39,7 +42,7 @@ export default function AdminLoginModal({ visible, onHide }: Props) {
       onHide();
       navigate('/admin');
     } catch (err: any) {
-      setError(err.message || 'Falsches Passwort');
+      setError(err.message || t('admin.login.wrongPassword'));
     } finally {
       setLoading(false);
     }
@@ -50,7 +53,7 @@ export default function AdminLoginModal({ visible, onHide }: Props) {
       header={
         <div className="flex align-items-center gap-2">
           <i className="pi pi-shield text-yellow-400 text-xl" />
-          <span>Administrator Anmeldung</span>
+          <span>{t('admin.login.title')}</span>
         </div>
       }
       visible={visible}
@@ -62,11 +65,11 @@ export default function AdminLoginModal({ visible, onHide }: Props) {
     >
       <form onSubmit={handleLogin} className="flex flex-column gap-3 pt-2">
         <p className="m-0 text-gray-300 text-sm">
-          Gib das Admin-Passwort ein, um Zugriff auf die Verwaltungsoberfläche zu erhalten:
+          {t('admin.login.intro')}
         </p>
 
         <div className="flex flex-column gap-1">
-          <label className="text-xs font-bold text-gray-400">Passwort</label>
+          <label className="text-xs font-bold text-gray-400">{t('admin.login.passwordLabel')}</label>
           <Password
             value={password}
             onChange={(e) => {
@@ -75,7 +78,7 @@ export default function AdminLoginModal({ visible, onHide }: Props) {
             }}
             toggleMask
             feedback={false}
-            placeholder="Admin-Passwort"
+            placeholder={t('admin.login.passwordPlaceholder')}
             className="w-full"
             inputClassName="w-full"
             autoFocus
@@ -92,14 +95,14 @@ export default function AdminLoginModal({ visible, onHide }: Props) {
         <div className="flex justify-content-end gap-2 mt-2">
           <Button
             type="button"
-            label="Abbrechen"
+            label={t('admin.login.cancel')}
             icon="pi pi-times"
             className="p-button-text p-button-secondary text-sm"
             onClick={onHide}
           />
           <Button
             type="submit"
-            label="Anmelden"
+            label={t('admin.login.submit')}
             icon="pi pi-check"
             loading={loading}
             className="p-button-warning comic-button font-bold text-sm"

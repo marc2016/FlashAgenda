@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { ProgressBar } from 'primereact/progressbar';
@@ -9,7 +10,11 @@ import type {
 import {
   fetchGlobalAchievements,
   fetchAgendaAchievements,
-  ACHIEVEMENT_CATEGORY_COLORS
+  ACHIEVEMENT_CATEGORY_COLORS,
+  achievementTitle,
+  achievementDescription,
+  achievementCategoryLabel,
+  achievementRankLabel
 } from '../services/achievementService';
 import AchievementIcon from './AchievementIcon';
 import LeaderProfileBadge from './LeaderProfileBadge';
@@ -35,6 +40,7 @@ export default function AchievementModal({
   pinnedAchievements = [],
   initialTab
 }: Props) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'agenda' | 'global'>(() => {
     if (initialTab) return initialTab;
     return agendaId ? 'agenda' : 'global';
@@ -127,10 +133,10 @@ export default function AchievementModal({
             </div>
             <div>
               <h2 className="comic-font comic-text-shadow m-0 text-xl sm:text-2xl text-yellow-300">
-                TROPHÄENSAMMLUNG & ERFOLGE
+                {t('achievements.modal.title')}
               </h2>
               <span className="text-xs text-yellow-100 font-bold opacity-90">
-                {agendaId ? 'Diese Agenda & Dein globales Profil' : 'Dein globales Profil & Auszeichnungen'}
+                {agendaId ? t('achievements.modal.subtitleAgenda') : t('achievements.modal.subtitleGlobal')}
               </span>
             </div>
           </div>
@@ -139,7 +145,7 @@ export default function AchievementModal({
             onClick={onHide}
             className="bg-black-alpha-40 hover:bg-yellow-500 hover:text-black text-white border-circle border-1 border-white-alpha-30 p-2 flex align-items-center justify-content-center cursor-pointer transition-colors"
             style={{ width: '2.4rem', height: '2.4rem' }}
-            title="Schließen"
+            title={t('achievements.modal.close')}
           >
             <i className="mdi mdi-close text-base font-bold" />
           </button>
@@ -157,7 +163,7 @@ export default function AchievementModal({
               }`}
             >
               <span className="flex align-items-center gap-2">
-                <i className="mdi mdi-flash text-base"></i> Diese Agenda
+                <i className="mdi mdi-flash text-base"></i> {t('achievements.modal.tabAgenda')}
               </span>
               {agendaData && (
                 <span className="bg-black-alpha-30 px-2 py-1 text-2xs border-round font-bold">
@@ -175,7 +181,7 @@ export default function AchievementModal({
               }`}
             >
               <span className="flex align-items-center gap-2">
-                <i className="mdi mdi-earth text-base"></i> Globales Profil
+                <i className="mdi mdi-earth text-base"></i> {t('achievements.modal.tabGlobal')}
               </span>
               {globalData && (
                 <span className="bg-black-alpha-30 px-2 py-1 text-2xs border-round font-bold">
@@ -198,7 +204,7 @@ export default function AchievementModal({
           {loading ? (
             <div className="text-center p-6 text-yellow-400 font-bold flex flex-column align-items-center gap-3">
               <i className="pi pi-spin pi-spinner text-3xl" />
-              <span>Lade Erfolge & Wanderpokale...</span>
+              <span>{t('achievements.modal.loading')}</span>
             </div>
           ) : activeTab === 'agenda' && agendaData ? (
             /* TAB 1: DIESE AGENDA */
@@ -210,11 +216,11 @@ export default function AchievementModal({
                   <div className="flex align-items-center gap-2">
                     <i className="mdi mdi-crown text-xl text-yellow-400"></i>
                     <span className="comic-font text-yellow-400 text-sm sm:text-base uppercase tracking-wider">
-                      WANDERPOKALE DIESER SESSION
+                      {t('achievements.modal.leadersHeading')}
                     </span>
                   </div>
                   <span className="text-2xs text-gray-400 font-bold">
-                    Wechseln dynamisch bei Führungswechsel
+                    {t('achievements.modal.leadersHint')}
                   </span>
                 </div>
 
@@ -251,7 +257,7 @@ export default function AchievementModal({
                         <div className="min-w-0 flex-1">
                           <div>
                             <span className="font-bold text-white text-sm overflow-hidden text-overflow-ellipsis white-space-nowrap">
-                              {dl.title}
+                              {achievementTitle(dl)}
                             </span>
                           </div>
 
@@ -259,7 +265,7 @@ export default function AchievementModal({
                             className="text-gray-300 mt-1"
                             style={{ fontSize: '0.68rem', lineHeight: '1.25' }}
                           >
-                            {dl.description}
+                            {achievementDescription(dl)}
                           </div>
                         </div>
                       </div>
@@ -286,11 +292,11 @@ export default function AchievementModal({
                       <div className="flex align-items-center gap-2">
                         <i className="mdi mdi-flag-checkered text-xl text-yellow-400"></i>
                         <span className="comic-font text-yellow-400 text-sm sm:text-base uppercase tracking-wider">
-                          TEAM-MEILENSTEINE DIESER AGENDA
+                          {t('achievements.modal.milestonesHeading')}
                         </span>
                       </div>
                       <span className="text-xs text-yellow-300 font-bold">
-                        {agendaData.milestonesUnlocked} / {agendaData.totalMilestones} Erreicht
+                        {t('achievements.modal.milestonesReached', { unlocked: agendaData.milestonesUnlocked, total: agendaData.totalMilestones })}
                       </span>
                     </div>
 
@@ -321,10 +327,10 @@ export default function AchievementModal({
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex align-items-center justify-content-between">
-                              <span className="font-bold text-white text-sm">{m.title}</span>
+                              <span className="font-bold text-white text-sm">{achievementTitle(m)}</span>
                               {m.unlocked && <i className="mdi mdi-check-bold text-yellow-400 text-xs font-bold" />}
                             </div>
-                            <div className="text-2xs text-gray-300 line-height-2 mt-1">{m.description}</div>
+                            <div className="text-2xs text-gray-300 line-height-2 mt-1">{achievementDescription(m)}</div>
                             {!m.unlocked && (
                               <div className="mt-2">
                                 <ProgressBar value={m.progressPercent} showValue={false} style={{ height: '6px' }} />
@@ -346,7 +352,7 @@ export default function AchievementModal({
                 <div className="flex align-items-center gap-2 mb-2">
                   <i className="mdi mdi-target text-xl text-yellow-400"></i>
                   <span className="comic-font text-yellow-400 text-sm sm:text-base uppercase tracking-wider">
-                    DEINE ERFOLGE IN DIESEM MEETING
+                    {t('achievements.modal.personalHeading')}
                   </span>
                 </div>
 
@@ -377,10 +383,10 @@ export default function AchievementModal({
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex align-items-center justify-content-between">
-                          <span className="font-bold text-white text-sm">{pa.title}</span>
+                          <span className="font-bold text-white text-sm">{achievementTitle(pa)}</span>
                           {pa.unlocked && <i className="mdi mdi-check-bold text-yellow-400 text-xs font-bold" />}
                         </div>
-                        <div className="text-2xs text-gray-300 line-height-2 mt-1">{pa.description}</div>
+                        <div className="text-2xs text-gray-300 line-height-2 mt-1">{achievementDescription(pa)}</div>
                       </div>
                     </div>
                   ))}
@@ -408,21 +414,21 @@ export default function AchievementModal({
                   </div>
                   <div>
                     <div className="text-2xs text-yellow-400 font-bold uppercase tracking-wider">
-                      Level {globalData.level} • {globalData.rank}
+                      {t('achievements.modal.levelRank', { level: globalData.level, rank: achievementRankLabel(globalData.level, globalData.rank) })}
                     </div>
                     <div className="font-bold text-white text-xl sm:text-2xl mt-1">
-                      {currentUser?.name || 'Dein Profil'}
+                      {currentUser?.name || t('achievements.modal.yourProfile')}
                     </div>
                     <div className="text-xs text-gray-300 mt-1">
-                      {globalData.unlockedCount} von {globalData.totalCount} Erfolgen freigeschaltet
+                      {t('achievements.modal.unlockedOf', { unlocked: globalData.unlockedCount, total: globalData.totalCount })}
                     </div>
                   </div>
                 </div>
 
                 <div className="w-full sm:w-16rem flex flex-column gap-1">
                   <div className="flex justify-content-between text-2xs text-gray-400 font-bold">
-                    <span>Nächster Rang bei</span>
-                    <span className="text-yellow-400">{globalData.unlockedCount}/{globalData.nextRankAt} Erfolgen</span>
+                    <span>{t('achievements.modal.nextRankAt')}</span>
+                    <span className="text-yellow-400">{t('achievements.modal.nextRankProgress', { unlocked: globalData.unlockedCount, target: globalData.nextRankAt })}</span>
                   </div>
                   <ProgressBar 
                     value={Math.min(100, Math.round((globalData.unlockedCount / globalData.nextRankAt) * 100))} 
@@ -436,22 +442,19 @@ export default function AchievementModal({
               <div className="bg-yellow-500-alpha-10 border-1 border-yellow-500-alpha-40 border-round-lg p-2 px-3 flex align-items-center justify-content-between text-xs">
                 <span className="text-yellow-200 flex align-items-center gap-1">
                   <i className="mdi mdi-pin text-yellow-400"></i>
-                  <strong>Angepinnt an Personenkarte:</strong> {activePins.length} / 3 Badges
+                  <strong>{t('achievements.modal.pinnedLabel')}</strong> {t('achievements.modal.pinnedCount', { count: activePins.length })}
                 </span>
                 <span className="text-2xs text-gray-400">
-                  Klicke auf die Stecknadel bei freigeschalteten Badges
+                  {t('achievements.modal.pinHint')}
                 </span>
               </div>
 
               {/* Category Filter */}
               <div className="flex flex-wrap gap-2 border-bottom-1 border-gray-800 pb-2">
-                {[
-                  { id: 'all', label: 'Alle' },
-                  { id: 'creation', label: 'Erstellung' },
-                  { id: 'contributions', label: 'Beiträge' },
-                  { id: 'community', label: 'Community' },
-                  { id: 'identity', label: 'Identität' }
-                ].map(cat => (
+                {['all', 'creation', 'contributions', 'community', 'identity'].map(id => ({
+                  id,
+                  label: achievementCategoryLabel(id)
+                })).map(cat => (
                   <button
                     key={cat.id}
                     onClick={() => setGlobalCategory(cat.id)}
@@ -520,7 +523,7 @@ export default function AchievementModal({
                         <div className="flex-1 min-w-0">
                           <div className="flex align-items-center justify-content-between gap-1">
                             <span className="font-bold text-white text-sm sm:text-base overflow-hidden text-overflow-ellipsis">
-                              {ach.title}
+                              {achievementTitle(ach)}
                             </span>
                             {ach.unlocked && (
                               <button
@@ -531,7 +534,7 @@ export default function AchievementModal({
                                     : 'bg-gray-700 text-gray-300 hover:bg-yellow-500 hover:text-black'
                                 }`}
                                 style={{ width: '1.8rem', height: '1.8rem' }}
-                                title={isPinned ? 'Von Personenkarte entfernen' : 'An Personenkarte anpinnen (max. 3)'}
+                                title={isPinned ? t('achievements.modal.unpin') : t('achievements.modal.pin')}
                               >
                                 <i className={isPinned ? "mdi mdi-pin text-xs font-bold" : "mdi mdi-pin-outline text-xs font-bold"} />
                               </button>
@@ -539,7 +542,7 @@ export default function AchievementModal({
                           </div>
 
                           <div className="text-2xs text-gray-300 line-height-2 mt-1">
-                            {ach.description}
+                            {achievementDescription(ach)}
                           </div>
 
                           {!ach.unlocked && (
@@ -568,7 +571,7 @@ export default function AchievementModal({
         {/* Bottom Close Button */}
         <div className="p-3 bg-gray-950 border-top-2 border-black flex justify-content-center flex-shrink-0">
           <Button
-            label="Schließen"
+            label={t('achievements.modal.close')}
             icon="mdi mdi-close font-bold mr-1"
             onClick={onHide}
             className="comic-button bg-yellow-500 text-black font-bold px-5 py-2 text-sm cursor-pointer"

@@ -1,3 +1,5 @@
+import i18n from '../i18n';
+
 export interface ILeaderboardEntry {
   userId?: string;
   userName: string;
@@ -51,23 +53,27 @@ export interface IAgendaAchievementsResult {
   totalMilestones: number;
 }
 
-export const GLOBAL_ACHIEVEMENT_CATALOG: Record<string, { title: string; icon: string; description: string; category: string; xp: number }> = {
-  creator_first: { title: 'Pionier', icon: 'mdi-flash', description: 'Erste eigene Agenda ins Leben gerufen', category: 'creation', xp: 50 },
-  creator_3: { title: 'Agenda-Architekt', icon: 'mdi-domain', description: 'Mindestens 3 Agenden eigenständig erstellt', category: 'creation', xp: 150 },
-  creator_10: { title: 'Flash-Mastermind', icon: 'mdi-crown', description: 'Mindestens 10 Agenden erfolgreich organisiert', category: 'creation', xp: 300 },
-  items_1: { title: 'Themenstarter', icon: 'mdi-pencil-plus', description: 'Den ersten Agendapunkt überhaupt eingereicht', category: 'contributions', xp: 30 },
-  items_10: { title: 'Ideenfeuerwerk', icon: 'mdi-rocket-launch', description: '10 Agendapunkte insgesamt beigesteuert', category: 'contributions', xp: 100 },
-  items_25: { title: 'Task-Titan', icon: 'mdi-clipboard-text', description: '25 Agendapunkte insgesamt beigesteuert', category: 'contributions', xp: 250 },
-  items_50: { title: 'Inhalts-Maschine', icon: 'mdi-factory', description: '50 Agendapunkte insgesamt beigesteuert', category: 'contributions', xp: 500 },
-  items_100: { title: 'Flash-Legende', icon: 'mdi-trophy-award', description: '100 Agendapunkte insgesamt beigesteuert', category: 'contributions', xp: 1000 },
-  items_done_5: { title: 'Finisher', icon: 'mdi-check-decagram', description: '5 Agendapunkte insgesamt als erledigt markiert', category: 'contributions', xp: 120 },
-  agendas_joined_3: { title: 'Netzwerker', icon: 'mdi-earth', description: 'An mindestens 3 verschiedenen Agenden teilgenommen', category: 'community', xp: 100 },
-  comments_10: { title: 'Debattierclub', icon: 'mdi-forum', description: 'Mindestens 10 Kommentare insgesamt verfasst', category: 'community', xp: 150 },
-  reactions_10: { title: 'Reaktionsfeuer', icon: 'mdi-heart-multiple', description: 'Mindestens 10 Emoji-Reaktionen vergeben', category: 'community', xp: 80 },
-  transfers_1: { title: 'Kooperationsprofi', icon: 'mdi-handshake', description: 'Agendapunkt übertragen oder angenommen', category: 'community', xp: 75 },
-  color_custom: { title: 'Farbkünstler', icon: 'mdi-palette', description: 'Visitenkartenfarbe im Profil angepasst', category: 'identity', xp: 50 },
-  avatar_custom: { title: 'Fotogen', icon: 'mdi-camera', description: 'Persönliches Profilbild eingerichtet', category: 'identity', xp: 50 },
-  security_totp: { title: 'Fort Knox', icon: 'mdi-shield-lock', description: 'Mit TOTP oder Sicherheits-PIN geschützt', category: 'identity', xp: 100 }
+/**
+ * Icons, categories and XP of the global achievements (used for pinned badges).
+ * Titles and descriptions live in the dictionary under `achievements.items.<id>`.
+ */
+export const GLOBAL_ACHIEVEMENT_CATALOG: Record<string, { icon: string; category: string; xp: number }> = {
+  creator_first: { icon: 'mdi-flash', category: 'creation', xp: 50 },
+  creator_3: { icon: 'mdi-domain', category: 'creation', xp: 150 },
+  creator_10: { icon: 'mdi-crown', category: 'creation', xp: 300 },
+  items_1: { icon: 'mdi-pencil-plus', category: 'contributions', xp: 30 },
+  items_10: { icon: 'mdi-rocket-launch', category: 'contributions', xp: 100 },
+  items_25: { icon: 'mdi-clipboard-text', category: 'contributions', xp: 250 },
+  items_50: { icon: 'mdi-factory', category: 'contributions', xp: 500 },
+  items_100: { icon: 'mdi-trophy-award', category: 'contributions', xp: 1000 },
+  items_done_5: { icon: 'mdi-check-decagram', category: 'contributions', xp: 120 },
+  agendas_joined_3: { icon: 'mdi-earth', category: 'community', xp: 100 },
+  comments_10: { icon: 'mdi-forum', category: 'community', xp: 150 },
+  reactions_10: { icon: 'mdi-heart-multiple', category: 'community', xp: 80 },
+  transfers_1: { icon: 'mdi-handshake', category: 'community', xp: 75 },
+  color_custom: { icon: 'mdi-palette', category: 'identity', xp: 50 },
+  avatar_custom: { icon: 'mdi-camera', category: 'identity', xp: 50 },
+  security_totp: { icon: 'mdi-shield-lock', category: 'identity', xp: 100 }
 };
 
 export const ACHIEVEMENT_CATEGORY_COLORS: Record<string, string> = {
@@ -77,8 +83,66 @@ export const ACHIEVEMENT_CATEGORY_COLORS: Record<string, string> = {
   identity: '#7c3aed'        // Electric Purple
 };
 
+/*
+ * Achievement texts are translated by id: `achievements.items.<id>.title|description`.
+ * The backend sends fixed ids without generated parts; every id of the frontend and backend
+ * catalogs has a dictionary entry. If an id is unknown (e.g. added by a newer backend), the
+ * text the backend sent is shown instead. Should an id ever carry a generated suffix
+ * (`<baseId>:<x>` or `<baseId>_<x>`), the longest known base id is used, so it still translates.
+ */
+const itemKey = (id: string, field: string): string | null => {
+  if (!id) return null;
+  let candidate = id;
+  while (candidate) {
+    const key = `achievements.items.${candidate}.${field}`;
+    if (i18n.exists(key)) return key;
+    const cut = Math.max(candidate.lastIndexOf('_'), candidate.lastIndexOf(':'));
+    if (cut <= 0) break;
+    candidate = candidate.slice(0, cut);
+  }
+  return null;
+};
+
+/** Translated title of an achievement; falls back to the backend-provided title. */
+export function achievementTitle(ach: { id: string; title?: string }): string {
+  const key = itemKey(ach.id, 'title');
+  return key ? i18n.t(key) : ach.title || ach.id;
+}
+
+/** Translated description of an achievement; falls back to the backend-provided description. */
+export function achievementDescription(ach: { id: string; description?: string }): string {
+  const key = itemKey(ach.id, 'description');
+  return key ? i18n.t(key) : ach.description || '';
+}
+
+/** Copy of an achievement with title and description in the current UI language. */
+export function localizeAchievement<T extends { id: string; title: string; description: string }>(ach: T): T {
+  return { ...ach, title: achievementTitle(ach), description: achievementDescription(ach) };
+}
+
+/** Translated category name (`team_milestone` -> `achievements.categories.teamMilestone`). */
+export function achievementCategoryLabel(category: string): string {
+  const camel = category.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+  const key = `achievements.categories.${camel}`;
+  return i18n.exists(key) ? i18n.t(key) : category;
+}
+
+/** Translated rank name by level; falls back to the backend-provided rank text. */
+export function achievementRankLabel(level: number | undefined, fallback: string): string {
+  const key = `achievements.ranks.level${level}`;
+  return level && i18n.exists(key) ? i18n.t(key) : fallback;
+}
+
+/** Global catalog entry with title/description translated at call time (undefined for unknown ids). */
 export function getAchievementDefinition(id: string) {
-  return GLOBAL_ACHIEVEMENT_CATALOG[id];
+  const def = GLOBAL_ACHIEVEMENT_CATALOG[id];
+  if (!def) return undefined;
+  const badgeKey = `achievements.items.${id}.badgeDescription`;
+  return {
+    ...def,
+    title: achievementTitle({ id }),
+    description: i18n.exists(badgeKey) ? i18n.t(badgeKey) : achievementDescription({ id }),
+  };
 }
 
 export async function fetchGlobalAchievements(

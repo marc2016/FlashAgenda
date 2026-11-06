@@ -52,23 +52,23 @@ async function provePerson(req: Request, res: Response): Promise<any | null> {
   const personId = typeof source.personId === 'string' ? source.personId.trim() : '';
   const code = typeof source.code === 'string' ? source.code.trim() : '';
   if (!personId || !code) {
-    res.status(400).json({ message: 'personId und code sind erforderlich' });
+    res.status(400).json({ code: 'PERSON_ID_AND_CODE_REQUIRED', message: 'personId und code sind erforderlich' });
     return null;
   }
   const attendee = await findAttendeeAcrossAgendas(personId);
   if (!attendee) {
-    res.status(404).json({ message: 'Person nicht gefunden' });
+    res.status(404).json({ code: 'PERSON_NOT_FOUND', message: 'Person nicht gefunden' });
     return null;
   }
   const key = `passkey:${personId}`;
   const now = Date.now();
   if (currentFailures(key, now) >= VERIFY_MAX_FAILURES) {
-    res.status(429).json({ message: 'Zu viele Versuche. Bitte versuche es in 15 Minuten erneut.' });
+    res.status(429).json({ code: 'TOO_MANY_ATTEMPTS', message: 'Zu viele Versuche. Bitte versuche es in 15 Minuten erneut.' });
     return null;
   }
   if (!isCodeValidFor(attendee, code)) {
     recordFailure(key, now);
-    res.status(401).json({ message: 'Falscher Code' });
+    res.status(401).json({ code: 'WRONG_CODE', message: 'Falscher Code' });
     return null;
   }
   return attendee;
@@ -93,7 +93,7 @@ router.post('/register/options', async (req: Request, res: Response): Promise<vo
     res.json({ options, challengeToken });
   } catch (error) {
     console.error('Error POST /passkeys/register/options:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ code: 'SERVER_ERROR', message: 'Server error' });
   }
 });
 
@@ -101,7 +101,7 @@ router.post('/register/verify', async (req: Request, res: Response): Promise<voi
   try {
     const pending = takeChallenge(req.body?.challengeToken);
     if (!pending || !pending.personId) {
-      res.status(400).json({ message: 'Die Anfrage ist abgelaufen. Bitte versuche es erneut.' });
+      res.status(400).json({ code: 'CHALLENGE_EXPIRED', message: 'Die Anfrage ist abgelaufen. Bitte versuche es erneut.' });
       return;
     }
     let verification;
@@ -114,11 +114,11 @@ router.post('/register/verify', async (req: Request, res: Response): Promise<voi
         requireUserVerification: false
       });
     } catch (err: any) {
-      res.status(400).json({ message: `Passkey konnte nicht geprüft werden: ${err?.message || 'unbekannter Fehler'}` });
+      res.status(400).json({ code: 'PASSKEY_VERIFICATION_FAILED', message: `Passkey konnte nicht geprüft werden: ${err?.message || 'unbekannter Fehler'}` });
       return;
     }
     if (!verification.verified || !verification.registrationInfo) {
-      res.status(400).json({ message: 'Passkey konnte nicht geprüft werden.' });
+      res.status(400).json({ code: 'PASSKEY_VERIFICATION_FAILED', message: 'Passkey konnte nicht geprüft werden.' });
       return;
     }
     const info = verification.registrationInfo;
@@ -138,14 +138,14 @@ router.post('/register/verify', async (req: Request, res: Response): Promise<voi
       res.status(201).json({ success: true, credential: publicPasskey(created) });
     } catch (err: any) {
       if (err?.code === 11000) {
-        res.status(409).json({ message: 'Dieser Passkey ist bereits registriert.' });
+        res.status(409).json({ code: 'PASSKEY_ALREADY_REGISTERED', message: 'Dieser Passkey ist bereits registriert.' });
         return;
       }
       throw err;
     }
   } catch (error) {
     console.error('Error POST /passkeys/register/verify:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ code: 'SERVER_ERROR', message: 'Server error' });
   }
 });
 
@@ -160,7 +160,7 @@ router.post('/login/options', async (_req: Request, res: Response): Promise<void
     res.json({ options, challengeToken });
   } catch (error) {
     console.error('Error POST /passkeys/login/options:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ code: 'SERVER_ERROR', message: 'Server error' });
   }
 });
 
@@ -170,7 +170,7 @@ const loginLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: 'Zu viele Versuche. Bitte versuche es in 15 Minuten erneut.' }
+  message: { code: 'TOO_MANY_ATTEMPTS', message: 'Zu viele Versuche. Bitte versuche es in 15 Minuten erneut.' }
 });
 
 // Signing in with a passkey hands this device the person's own secrets, exactly like login-by-code.
@@ -178,14 +178,14 @@ router.post('/login/verify', loginLimiter, async (req: Request, res: Response): 
   try {
     const pending = takeChallenge(req.body?.challengeToken);
     if (!pending) {
-      res.status(400).json({ message: 'Die Anfrage ist abgelaufen. Bitte versuche es erneut.' });
+      res.status(400).json({ code: 'CHALLENGE_EXPIRED', message: 'Die Anfrage ist abgelaufen. Bitte versuche es erneut.' });
       return;
     }
     const response = req.body?.response;
     const credentialId = typeof response?.id === 'string' ? response.id : '';
     const stored = credentialId ? await PasskeyCredential.findOne({ credentialId }) : null;
     if (!stored) {
-      res.status(401).json({ message: 'Unbekannter Passkey.' });
+      res.status(401).json({ code: 'PASSKEY_UNKNOWN', message: 'Unbekannter Passkey.' });
       return;
     }
     let verification;
@@ -204,11 +204,11 @@ router.post('/login/verify', loginLimiter, async (req: Request, res: Response): 
         requireUserVerification: false
       });
     } catch (err: any) {
-      res.status(401).json({ message: `Passkey-Anmeldung fehlgeschlagen: ${err?.message || 'unbekannter Fehler'}` });
+      res.status(401).json({ code: 'PASSKEY_LOGIN_FAILED', message: `Passkey-Anmeldung fehlgeschlagen: ${err?.message || 'unbekannter Fehler'}` });
       return;
     }
     if (!verification.verified) {
-      res.status(401).json({ message: 'Passkey-Anmeldung fehlgeschlagen.' });
+      res.status(401).json({ code: 'PASSKEY_LOGIN_FAILED', message: 'Passkey-Anmeldung fehlgeschlagen.' });
       return;
     }
     await PasskeyCredential.updateOne(
@@ -217,13 +217,13 @@ router.post('/login/verify', loginLimiter, async (req: Request, res: Response): 
     );
     const attendee = await findAttendeeAcrossAgendas(stored.personId);
     if (!attendee) {
-      res.status(404).json({ message: 'Diese Person ist in keiner Agenda mehr eingetragen.' });
+      res.status(404).json({ code: 'PERSON_NO_LONGER_IN_AGENDA', message: 'Diese Person ist in keiner Agenda mehr eingetragen.' });
       return;
     }
     res.json({ success: true, user: ownUserResponse(attendee) });
   } catch (error) {
     console.error('Error POST /passkeys/login/verify:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ code: 'SERVER_ERROR', message: 'Server error' });
   }
 });
 
@@ -235,7 +235,7 @@ router.get('/list', async (req: Request, res: Response): Promise<void> => {
     res.json(list.map(publicPasskey));
   } catch (error) {
     console.error('Error GET /passkeys/list:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ code: 'SERVER_ERROR', message: 'Server error' });
   }
 });
 
@@ -245,13 +245,13 @@ router.delete('/:credentialId', async (req: Request, res: Response): Promise<voi
     if (!attendee) return;
     const result = await PasskeyCredential.deleteOne({ credentialId: req.params.credentialId, personId: attendee.id });
     if (!result.deletedCount) {
-      res.status(404).json({ message: 'Passkey nicht gefunden.' });
+      res.status(404).json({ code: 'PASSKEY_NOT_FOUND', message: 'Passkey nicht gefunden.' });
       return;
     }
     res.json({ success: true });
   } catch (error) {
     console.error('Error DELETE /passkeys/:credentialId:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ code: 'SERVER_ERROR', message: 'Server error' });
   }
 });
 

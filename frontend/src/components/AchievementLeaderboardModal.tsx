@@ -1,7 +1,10 @@
 import React from 'react';
 import { Dialog } from 'primereact/dialog';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import AchievementIcon from './AchievementIcon';
 import type { IEvaluatedAchievement, ILeaderboardEntry } from '../services/achievementService';
+import { achievementTitle, achievementDescription } from '../services/achievementService';
 
 interface Props {
   visible: boolean;
@@ -11,29 +14,22 @@ interface Props {
   currentUser?: { id?: string; _id?: string; name?: string } | null;
 }
 
-function getMetricLabel(achievementId: string, count: number): string {
-  if (achievementId === 'leader_points' || achievementId === 'session_item_creator') {
-    return count === 1 ? '1 Punkt' : `${count} Punkte`;
-  }
-  if (achievementId === 'leader_comments' || achievementId === 'session_commenter') {
-    return count === 1 ? '1 Kommentar' : `${count} Kommentare`;
-  }
-  if (achievementId === 'leader_upvotes') {
-    return count === 1 ? '1 Upvote' : `${count} Upvotes`;
-  }
-  if (achievementId === 'leader_images' || achievementId === 'session_image_uploader') {
-    return count === 1 ? '1 Bild' : `${count} Bilder`;
-  }
-  if (achievementId === 'session_voter') {
-    return count === 1 ? '1 Stimme' : `${count} Stimmen`;
-  }
-  if (achievementId === 'leader_words') {
-    return count === 1 ? '1 Wort' : `${count} Wörter`;
-  }
-  if (achievementId === 'session_description_added') {
-    return count === 1 ? '1 Beschreibung' : `${count} Beschreibungen`;
-  }
-  return `${count}`;
+const METRIC_BY_ACHIEVEMENT: Record<string, string> = {
+  leader_points: 'points',
+  session_item_creator: 'points',
+  leader_comments: 'comments',
+  session_commenter: 'comments',
+  leader_upvotes: 'upvotes',
+  leader_images: 'images',
+  session_image_uploader: 'images',
+  session_voter: 'votes',
+  leader_words: 'words',
+  session_description_added: 'descriptions'
+};
+
+function getMetricLabel(t: TFunction, achievementId: string, count: number): string {
+  const metric = METRIC_BY_ACHIEVEMENT[achievementId];
+  return metric ? t(`achievements.leaderboard.metrics.${metric}`, { count }) : `${count}`;
 }
 
 export default function AchievementLeaderboardModal({
@@ -43,10 +39,12 @@ export default function AchievementLeaderboardModal({
   attendees = [],
   currentUser
 }: Props) {
-  if (!achievement) return null;
+  const { t } = useTranslation();
 
   // Resolve leaderboard entries or compute fallback from attendees and leader
+  // All hooks run before the early return below (useTranslation would otherwise change the hook count)
   const entries: ILeaderboardEntry[] = React.useMemo(() => {
+    if (!achievement) return [];
     let rawList: ILeaderboardEntry[] = [];
     if (achievement.leaderboard && achievement.leaderboard.length > 0) {
       rawList = achievement.leaderboard;
@@ -110,6 +108,8 @@ export default function AchievementLeaderboardModal({
     });
   }, [achievement, attendees, currentUser]);
 
+  if (!achievement) return null;
+
   const isDynamic = !!achievement.isDynamic;
 
   return (
@@ -119,7 +119,7 @@ export default function AchievementLeaderboardModal({
       header={
         <div className="flex align-items-center">
           <AchievementIcon icon={achievement.icon} className="text-xl text-yellow-400 font-bold mr-2" />
-          <span className="font-bold text-white text-lg">{achievement.title}</span>
+          <span className="font-bold text-white text-lg">{achievementTitle(achievement)}</span>
         </div>
       }
       style={{ width: '95vw', maxWidth: '480px' }}
@@ -130,27 +130,27 @@ export default function AchievementLeaderboardModal({
       <div className="flex flex-column pt-1">
         {/* Simple description without heavy border */}
         <p className="text-gray-300 text-sm m-0 mb-3 line-height-3">
-          {achievement.description}
+          {achievementDescription(achievement)}
         </p>
 
         {/* Dynamic leader info if available */}
         {isDynamic && achievement.leader && achievement.leader.count > 0 && (
           <div className="text-xs text-yellow-400 font-semibold mb-3 flex align-items-center">
             <i className="mdi mdi-trophy text-sm mr-2" />
-            <span>Spitzenreiter: {achievement.leader.userName} ({getMetricLabel(achievement.id, achievement.leader.count)})</span>
+            <span>{t('achievements.leaderboard.leader', { name: achievement.leader.userName, metric: getMetricLabel(t, achievement.id, achievement.leader.count) })}</span>
           </div>
         )}
 
         {/* Section title */}
         <div className="text-xs font-bold uppercase tracking-wider text-yellow-500 mb-2 flex align-items-center">
           <i className="mdi mdi-podium-gold text-sm mr-2" />
-          <span>Rangliste</span>
+          <span>{t('achievements.leaderboard.ranking')}</span>
         </div>
 
         {/* Sleek, simple list without heavy borders */}
         {entries.length === 0 ? (
           <div className="text-center py-4 text-gray-400 text-sm italic">
-            Keine Teilnehmer vorhanden.
+            {t('achievements.leaderboard.empty')}
           </div>
         ) : (
           <div className="flex flex-column gap-1">
@@ -238,14 +238,14 @@ export default function AchievementLeaderboardModal({
                   {/* Right: Metric Score & Status */}
                   <div className="text-right flex align-items-center gap-2 flex-shrink-0">
                     <span className="font-semibold text-sm text-yellow-300">
-                      {getMetricLabel(achievement.id, entry.count)}
+                      {getMetricLabel(t, achievement.id, entry.count)}
                     </span>
 
                     {!isDynamic && (
                       entry.unlocked ? (
-                        <i className="mdi mdi-check-circle text-green-400 text-sm" title="Erreicht" />
+                        <i className="mdi mdi-check-circle text-green-400 text-sm" title={t('achievements.leaderboard.reached')} />
                       ) : (
-                        <span className="text-3xs text-gray-500 italic">Offen</span>
+                        <span className="text-3xs text-gray-500 italic">{t('achievements.leaderboard.open')}</span>
                       )
                     )}
                   </div>
