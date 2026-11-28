@@ -17,7 +17,7 @@ onMounted(async () => {
     const res = await fetch(`/site-legal/${props.name}.html`, { cache: 'no-store' })
     const text = res.ok ? await res.text() : ''
     // A full HTML document means the server answered with a fallback page, not with the snippet
-    if (!text.trim() || /<html[\s>]/i.test(text)) {
+    if (!text.trim() || /^\s*<!doctype html/i.test(text)) {
       state.value = 'missing'
       return
     }
