@@ -18,9 +18,6 @@ export default defineConfig({
 
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
-    ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
-    ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
-    ['link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Bangers&display=swap' }],
     ['meta', { name: 'theme-color', content: '#b71c1c' }]
   ],
 
@@ -47,6 +44,13 @@ export default defineConfig({
           { text: 'Configuration', link: '/guide/configuration' },
           { text: 'Development', link: '/guide/development' }
         ]
+      },
+      {
+        text: 'Legal',
+        items: [
+          { text: 'Imprint', link: '/legal/imprint' },
+          { text: 'Privacy Policy', link: '/legal/privacy' }
+        ]
       }
     ],
 
@@ -60,7 +64,9 @@ export default defineConfig({
     },
 
     footer: {
-      message: 'Released under the MIT License.',
+      // VitePress hides the footer on pages with a sidebar; there the sidebar and the doc footer link the legal pages
+      message:
+        'Released under the MIT License. · <a href="/legal/imprint">Imprint</a> · <a href="/legal/privacy">Privacy Policy</a>',
       copyright: 'Copyright © 2026 Marc Lammers'
     }
   }

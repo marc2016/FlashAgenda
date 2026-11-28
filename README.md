@@ -182,6 +182,24 @@ Lokal bauen (Kontext ist der Projektordner, weil die Seite die App-Version aus `
 docker build -f website/Dockerfile -t flashagenda-website .
 ```
 
+### Impressum und Datenschutz
+
+Die Seiten `/legal/imprint` und `/legal/privacy` sind im Repo enthalten, die Angaben des Betreibers (Name, Anschrift, Kontakt) aber nicht: Sie landen so weder in der Git-Historie noch im öffentlichen Image. Stattdessen legt der Betreiber zwei HTML-Schnipsel auf seinem Server ab und mountet den Ordner in den Container:
+
+```
+legal/
+├── imprint.html   # Impressum (Pflicht), z. B. <p>Max Mustermann<br>Musterstraße 1<br>12345 Musterstadt</p><p>E-Mail: …</p>
+└── privacy.html   # optional: Hoster und Speicherdauer der Server-Logs, z. B. <p>Server-Logs werden nach 7 Tagen gelöscht.</p>
+```
+
+```bash
+docker run -d -p 8080:80 -v "$PWD/legal:/usr/share/nginx/html/site-legal:ro" ghcr.io/marc2016/flashagenda-website:latest
+```
+
+Die Dateien enthalten nur den Inhalt (kein `<html>`-Gerüst) und werden beim Aufruf der Seite nachgeladen; Änderungen wirken ohne neuen Build. Fehlt `imprint.html`, zeigt die Seite einen Hinweis. Zum lokalen Testen mit `npm run website:dev` die Dateien nach `website/public/site-legal/` legen (per `.gitignore` ausgeschlossen).
+
+Die Schrift Bangers wird mitgebaut (`@fontsource/bangers`); die Seite lädt nichts von Drittanbietern und setzt keine Cookies.
+
 ---
 
 ## 📁 Projektstruktur
