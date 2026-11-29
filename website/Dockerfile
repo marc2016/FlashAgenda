@@ -10,6 +10,7 @@ COPY website/.vitepress/config.mts website/.vitepress/config.mts
 COPY website/.vitepress/theme website/.vitepress/theme
 COPY website/index.md website/index.md
 COPY website/guide website/guide
+COPY website/legal website/legal
 COPY website/public website/public
 RUN cd website && npm run build
 
