@@ -43,3 +43,6 @@ frontend/test-results/
 *.njsproj
 *.sln
 *.sw?
+
+# Test coverage reports
+coverage/
