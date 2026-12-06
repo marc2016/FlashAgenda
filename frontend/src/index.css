@@ -743,6 +743,14 @@ body.p-overflow-hidden {
   color: #9ca3af;
 }
 
+/* Smallest phones: the top bar keeps icons and times only, so nothing overlaps */
+@media (max-width: 360px) {
+  .live-timer-label,
+  .live-paused-label {
+    display: none;
+  }
+}
+
 @media (max-width: 767px) {
   /* Mobile: controls stay reachable at the bottom of the scrolling stage */
   .live-controls-sticky {

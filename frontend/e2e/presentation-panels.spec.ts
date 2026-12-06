@@ -204,4 +204,38 @@ test.describe('FlashAgenda - Presentation Panels Layout', () => {
       await expectNoHorizontalScroll(page);
     }
   });
+  const expectTopBarFits = async (page: any) => {
+    const result = await page.getByTestId('live-topbar').evaluate((bar: HTMLElement) => {
+      const boxes = [...bar.children].map((el) => el.getBoundingClientRect());
+      const overlap = boxes.some((b, i) => i > 0 && b.left < boxes[i - 1].right - 1);
+      return { overlap, overflow: bar.scrollWidth - bar.clientWidth };
+    });
+    expect(result.overlap).toBe(false);
+    expect(result.overflow).toBeLessThanOrEqual(0);
+  };
+
+  for (const width of [412, 390, 320]) {
+    test(`8. Paused top bar fits without overlap at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await setupMock(page);
+      await openPresentation(page);
+      await expectTopBarFits(page);
+
+      await page.getByTestId('toggle-session-timer-btn').click();
+      const paused = page.getByTestId('paused-indicator');
+      await expect(paused).toBeVisible();
+      await expect(paused).toHaveAttribute('title', 'Sitzung ist aktuell pausiert');
+      await expectTopBarFits(page);
+    });
+  }
+
+  test('9. Mobile: note placeholder is fully visible', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await setupMock(page);
+    await openPresentation(page);
+    const note = page.locator('textarea[placeholder*="Kurzen Beschluss oder Notiz"]');
+    await note.scrollIntoViewIfNeeded();
+    const clipped = await note.evaluate((el: HTMLTextAreaElement) => el.scrollHeight > el.clientHeight + 1);
+    expect(clipped).toBe(false);
+  });
 });
