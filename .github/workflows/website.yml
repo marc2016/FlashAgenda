@@ -35,6 +35,10 @@ jobs:
         working-directory: ./website
         run: npm ci
 
+      - name: Run website tests
+        working-directory: ./website
+        run: npm test
+
       # Fails on dead internal links
       - name: Build website
         working-directory: ./website

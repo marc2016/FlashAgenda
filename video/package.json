@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test tests/*.test.ts",
     "aufnehmen": "node aufnahme/aufnehmen.mjs",
     "aufnehmen:details": "node aufnahme/details.mjs",
     "vertonen": "node ton/vertonen.mjs",

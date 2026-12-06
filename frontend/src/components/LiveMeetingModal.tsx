@@ -989,8 +989,24 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
         >
           {/* Left: Icon & Title */}
           <div className="flex align-items-center gap-2 min-w-0">
-            <i className="pi pi-play text-yellow-400 text-sm flex-shrink-0" />
-            <span className="font-bold text-yellow-400 text-xs sm:text-sm white-space-nowrap">Live</span>
+            {/* While paused the badge takes the place of the "Live" label, so the bar never overflows on phones */}
+            {isSessionRunning ? (
+              <>
+                <i className="pi pi-play text-yellow-400 text-sm flex-shrink-0" />
+                <span className="font-bold text-yellow-400 text-xs sm:text-sm white-space-nowrap">Live</span>
+              </>
+            ) : (
+              <div
+                className="flex align-items-center gap-1 px-2 py-1 border-round-xl text-xs font-bold text-red-200 animate-pulse flex-shrink-0"
+                style={{ backgroundColor: 'rgba(127, 29, 29, 0.8)', border: '1px solid #ef4444' }}
+                title="Sitzung ist aktuell pausiert"
+                aria-label="Sitzung pausiert"
+                data-testid="paused-indicator"
+              >
+                <i className="pi pi-pause text-red-300 text-xs" />
+                <span className="live-paused-label text-3xs sm:text-xs">PAUSIERT</span>
+              </div>
+            )}
             {agenda?.title && (
               <span className="text-gray-200 text-xs sm:text-sm font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis hidden sm:inline" style={{ maxWidth: '18rem' }}>
                 {agenda.title}
@@ -1000,18 +1016,6 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
 
           {/* Center: labelled timers */}
           <div className="flex align-items-center gap-1 sm:gap-2">
-            {!isSessionRunning && (
-              <div
-                className="flex align-items-center gap-1 px-2 py-1 border-round-xl text-xs font-bold text-red-200 animate-pulse"
-                style={{ backgroundColor: 'rgba(127, 29, 29, 0.8)', border: '1px solid #ef4444' }}
-                title="Sitzung ist aktuell pausiert"
-                data-testid="paused-indicator"
-              >
-                <i className="pi pi-pause text-red-300 text-xs" />
-                <span className="text-3xs sm:text-xs">PAUSIERT</span>
-              </div>
-            )}
-
             {phase === 'agenda_items' && (
               <div
                 className="flex align-items-center gap-1 sm:gap-2 px-2 py-1 border-round-xl bg-black-alpha-40 font-mono font-bold text-xs sm:text-sm"
@@ -1587,7 +1591,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                               ))}
                             </div>
                           )}
-                          <div className="flex gap-2">
+                          <div className="flex flex-column sm:flex-row gap-2">
                             <InputTextarea
                               value={quickNote}
                               onChange={(e) => setQuickNote(e.target.value)}

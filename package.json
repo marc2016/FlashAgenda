@@ -6,9 +6,12 @@
   "type": "module",
   "scripts": {
     "release": "node release.mjs",
-    "test": "npm run test:backend && npm run test:e2e",
+    "test": "npm run test:backend && npm run test:unit && npm run test:e2e && npm run test:website && npm run test:video",
     "test:backend": "cd backend && npm test",
+    "test:unit": "cd frontend && npm run test:unit",
     "test:e2e": "cd frontend && npm run test:e2e",
+    "test:website": "cd website && npm test",
+    "test:video": "cd video && npm test",
     "build": "cd frontend && npm run build",
     "website:dev": "cd website && npm run dev",
     "website:build": "cd website && npm run build",

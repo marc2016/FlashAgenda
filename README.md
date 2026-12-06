@@ -71,8 +71,10 @@ Die Screenshots zeigen die Beispieldaten aus `npm run reset` (siehe „Beispield
 - **Sicherheit**: Helmet, Rate-Limiting
 
 ### Tests
-- **Backend**: Vitest & Supertest
-- **Frontend**: Playwright (E2E auf Desktop und mobilen Viewports)
+- **Backend**: Vitest & Supertest (`npm run test:coverage` zeigt die Abdeckung)
+- **Frontend**: Vitest für Logik in Utils, Services und Hooks (`tests/unit/`), Playwright für E2E auf Desktop und mobilen Viewports
+- **Website**: Vitest für die Theme-Komponenten
+- **Video**: `node:test` für Zeitplan und Drehbücher
 
 ### Containerisierung & Scripts
 - Docker & Docker Compose
@@ -227,6 +229,7 @@ FlashAgenda/
 │   │   ├── index.css      # Globale Styles
 │   │   └── App.tsx        # Routing & App-Root
 │   ├── e2e/               # Playwright-E2E-Tests
+│   ├── tests/unit/        # Vitest-Unit-Tests (Utils, Services, Hooks)
 │   ├── Dockerfile
 │   ├── nginx.conf
 │   └── package.json
@@ -278,7 +281,7 @@ Der Reverse Proxy muss `X-Forwarded-For` weiterreichen (bei Traefik und Caddy St
 ## 📜 Skripte & Befehle
 
 ### Projektordner
-- `npm test`: Führt Backend- und E2E-Tests aus.
+- `npm test`: Führt alle Tests aus (Backend, Frontend-Unit, E2E, Website, Video).
 - `npm run reset`: Löscht alle lokalen Agenden und legt die Beispiel-Agenden neu an.
 - `npm run links`: Listet alle lokalen Agenden mit Links.
 - `npm run build`: Baut das Frontend.
@@ -291,6 +294,7 @@ Der Reverse Proxy muss `X-Forwarded-For` weiterreichen (bei Traefik und Caddy St
 - `npm run build`: Kompiliert TypeScript nach JavaScript (`dist/`).
 - `npm run start`: Startet den gebauten Produktionsserver.
 - `npm test`: Führt die Vitest-Tests aus.
+- `npm run test:coverage`: Führt die Vitest-Tests mit Abdeckungsbericht aus.
 - `npm run seed`: Legt Beispiel-Agenden in der lokalen MongoDB an, ohne andere zu löschen.
 - `npm run seed:reset`: Löscht alle lokalen Agenden und legt die Beispiele neu an.
 - `npm run seed:links`: Listet alle lokalen Agenden mit Links.
@@ -300,6 +304,7 @@ Der Reverse Proxy muss `X-Forwarded-For` weiterreichen (bei Traefik und Caddy St
 - `npm run build`: Erstellt das Produktions-Bundle (`dist/`).
 - `npm run preview`: Zeigt das gebaute Bundle lokal an.
 - `npm run lint`: Führt Linter-Überprüfungen durch (`oxlint`).
+- `npm run test:unit`: Führt die Vitest-Unit-Tests aus.
 - `npm run test:e2e`: Führt die Playwright-E2E-Tests aus (startet den Dev-Server selbst).
 
 ---
