@@ -1,4 +1,4 @@
-name: CI Pipeline (Backend Tests & Frontend Playwright E2E)
+name: CI Pipeline (Backend, Frontend Unit & Playwright E2E, Video Tests)
 
 on:
   push:
@@ -33,6 +33,22 @@ jobs:
         working-directory: ./backend
         run: npm test
 
+  video-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Plain node:test on the timing and script logic, needs no dependencies
+      - name: Run Video Pipeline Tests
+        working-directory: ./video
+        run: npm test
+
   frontend-e2e-tests:
     runs-on: ubuntu-latest
     steps:
@@ -47,6 +63,10 @@ jobs:
       - name: Install Frontend dependencies
         working-directory: ./frontend
         run: npm ci
+
+      - name: Run Frontend Vitest Unit Tests
+        working-directory: ./frontend
+        run: npm run test:unit
 
       - name: Install Playwright Browsers
         working-directory: ./frontend
