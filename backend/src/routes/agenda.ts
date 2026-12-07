@@ -145,16 +145,23 @@ export function findClosedItemChange(oldItems: any[], newItems: any[]): string |
   return null;
 }
 
+// The welcome ("Begrüßung") is no longer an agenda item: every presentation opens with a fixed
+// welcome step before the roll call. Only these two remain optional standard items.
 export const STANDARD_ITEMS = [
-  { systemKey: 'welcome', title: 'Begrüßung' },
   { systemKey: 'next_meeting', title: 'Neuer Termin' },
   { systemKey: 'location', title: 'Location' }
 ] as const;
 
-// Adds the standard system items (Begrüßung, Neuer Termin, Location) to the top of the agenda,
+/** A legacy "Begrüßung" item that can go without losing anything: nobody commented on it. */
+export function isRemovableWelcomeItem(item: any): boolean {
+  return item?.systemKey === 'welcome' && !(Array.isArray(item.comments) && item.comments.length > 0);
+}
+
+// Adds the standard system items (Neuer Termin, Location) to the top of the agenda,
 // or removes them again when disabled. Items belong to the system user, not to any attendee.
+// Legacy welcome items without comments are dropped on the way.
 export function applyStandardItems(agenda: any, enabled: boolean): void {
-  const items: any[] = agenda.items || [];
+  const items: any[] = (agenda.items || []).filter((item: any) => !isRemovableWelcomeItem(item));
   if (enabled) {
     const now = new Date();
     const missing = STANDARD_ITEMS

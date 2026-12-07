@@ -29,7 +29,7 @@ New topics can be added until the cut-off ("Schluss"), by default 12 hours befor
 
 ### Standard topics
 
-Turn on "Standardpunkte" in the details to start the agenda with "Welcome", "Next date" and "Location" ("Begrüßung", "Neuer Termin", "Location"). They belong to the system user and always stay at the top.
+Turn on "Standardpunkte" in the details to start the agenda with "Next date" and "Location" ("Neuer Termin", "Location"). They belong to the system user and always stay at the top. The welcome is not an agenda item: every live meeting opens with it (see below).
 
 ## Sections
 
@@ -39,9 +39,10 @@ The agenda page has four sections: details, people, achievements and topics. Cli
 
 Start the meeting with "Sitzung starten". The live mode walks you through:
 
-1. **Roll call**: mark who is present or absent, person by person or on an overview.
-2. **Topics**: one topic at a time with its description, poll and comments, a timer per topic and for the whole meeting. Record decisions as notes, pin topics, pause and resume.
-3. **Summary**: duration, discussed topics and attendance, plus the time spent per topic.
+1. **Welcome**: "Herzlich willkommen!" with the title, the start time, the meeting place on a map and the current weather there.
+2. **Roll call**: mark who is present or absent, person by person or on an overview.
+3. **Topics**: one topic at a time with its description, poll and comments, a timer per topic and for the whole meeting. Record decisions as notes, pin topics, pause and resume.
+4. **Summary**: duration, discussed topics and attendance, plus the time spent per topic.
 
 Everyone who opens the agenda during the meeting joins the live view automatically and follows along.
 

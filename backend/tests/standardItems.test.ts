@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app';
-import { applyStandardItems } from '../src/routes/agenda';
+import { applyStandardItems, isRemovableWelcomeItem } from '../src/routes/agenda';
 
 let mockAgendaState: any;
 
@@ -28,7 +28,7 @@ vi.mock('../src/models/Agenda', () => {
 
 const AGENDA_ID = '507f1f77bcf86cd799439011';
 
-describe('Standard agenda items (Begrüßung, Neuer Termin, Location)', () => {
+describe('Standard agenda items (Neuer Termin, Location)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAgendaState = {
@@ -49,12 +49,12 @@ describe('Standard agenda items (Begrüßung, Neuer Termin, Location)', () => {
   });
 
   describe('applyStandardItems', () => {
-    it('prepends the three system items in fixed order', () => {
+    it('prepends the two system items in fixed order', () => {
       const agenda: any = { items: [{ title: 'A' }], markModified: vi.fn() };
       applyStandardItems(agenda, true);
 
-      expect(agenda.items.map((i: any) => i.title)).toEqual(['Begrüßung', 'Neuer Termin', 'Location', 'A']);
-      for (const item of agenda.items.slice(0, 3)) {
+      expect(agenda.items.map((i: any) => i.title)).toEqual(['Neuer Termin', 'Location', 'A']);
+      for (const item of agenda.items.slice(0, 2)) {
         expect(item.author).toBe('System');
         expect(item.createdBy).toBe('system');
         expect(item.pinned).toBe(true);
@@ -66,7 +66,30 @@ describe('Standard agenda items (Begrüßung, Neuer Termin, Location)', () => {
       const agenda: any = { items: [] };
       applyStandardItems(agenda, true);
       applyStandardItems(agenda, true);
-      expect(agenda.items).toHaveLength(3);
+      expect(agenda.items).toHaveLength(2);
+    });
+
+    it('no longer creates a welcome item: the welcome is a fixed step of the presentation', () => {
+      const agenda: any = { items: [] };
+      applyStandardItems(agenda, true);
+      expect(agenda.items.some((i: any) => i.systemKey === 'welcome')).toBe(false);
+    });
+
+    it('drops a legacy welcome item without comments, keeps one with comments', () => {
+      const plain: any = { items: [{ title: 'Begrüßung', systemKey: 'welcome', comments: [] }, { title: 'A' }] };
+      applyStandardItems(plain, true);
+      expect(plain.items.map((i: any) => i.title)).toEqual(['Neuer Termin', 'Location', 'A']);
+
+      const commented: any = { items: [{ title: 'Begrüßung', systemKey: 'welcome', comments: [{ id: 'c', author: 'X', text: 'Hallo' }] }] };
+      applyStandardItems(commented, true);
+      expect(commented.items.map((i: any) => i.title)).toEqual(['Neuer Termin', 'Location', 'Begrüßung']);
+    });
+
+    it('isRemovableWelcomeItem only matches welcome items without comments', () => {
+      expect(isRemovableWelcomeItem({ systemKey: 'welcome' })).toBe(true);
+      expect(isRemovableWelcomeItem({ systemKey: 'welcome', comments: [{ id: 'c' }] })).toBe(false);
+      expect(isRemovableWelcomeItem({ systemKey: 'location' })).toBe(false);
+      expect(isRemovableWelcomeItem(undefined)).toBe(false);
     });
 
     it('removes only the system items when disabled', () => {
@@ -84,7 +107,7 @@ describe('Standard agenda items (Begrüßung, Neuer Termin, Location)', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.includeStandardItems).toBe(true);
-    expect(res.body.items.map((i: any) => i.systemKey)).toEqual(['welcome', 'next_meeting', 'location']);
+    expect(res.body.items.map((i: any) => i.systemKey)).toEqual(['next_meeting', 'location']);
   });
 
   it('does not create standard items on POST by default', async () => {
@@ -100,7 +123,7 @@ describe('Standard agenda items (Begrüßung, Neuer Termin, Location)', () => {
       .send({ includeStandardItems: true, userId: 'creator-id', userName: 'Creator' });
 
     expect(enable.status).toBe(200);
-    expect(enable.body.items.map((i: any) => i.title)).toEqual(['Begrüßung', 'Neuer Termin', 'Location', 'Normaler Punkt']);
+    expect(enable.body.items.map((i: any) => i.title)).toEqual(['Neuer Termin', 'Location', 'Normaler Punkt']);
     expect(mockAgendaState.auditLogs.some((l: any) => l.details.includes('Standardpunkte aktiviert'))).toBe(true);
 
     const disable = await request(app)
@@ -133,7 +156,7 @@ describe('Standard agenda items (Begrüßung, Neuer Termin, Location)', () => {
   it('prevents a non-creator from deleting a system item', async () => {
     applyStandardItems(mockAgendaState, true);
     mockAgendaState.items = mockAgendaState.items.map((i: any, idx: number) => ({ ...i, _id: i._id || `sys-${idx}` }));
-    const remaining = mockAgendaState.items.filter((i: any) => i.systemKey !== 'welcome');
+    const remaining = mockAgendaState.items.filter((i: any) => i.systemKey !== 'location');
 
     const res = await request(app)
       .put(`/api/agendas/${AGENDA_ID}`)

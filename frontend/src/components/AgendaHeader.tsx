@@ -405,7 +405,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
   const toggleStandardItems = async () => {
     if (!isCreator || agenda.liveMeetingActive || isClosed) return;
     const enable = !agenda.includeStandardItems;
-    if (!enable && !window.confirm('Begrüßung, Neuer Termin und Location werden inkl. Kommentaren aus der Agenda entfernt. Fortfahren?')) {
+    if (!enable && !window.confirm('Neuer Termin und Location werden inkl. Kommentaren aus der Agenda entfernt. Fortfahren?')) {
       return;
     }
     await onUpdate({ includeStandardItems: enable });
@@ -823,7 +823,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
               )}
             </div>
 
-            {/* Standardpunkte (Begrüßung, Neuer Termin, Location) */}
+            {/* Standardpunkte (Neuer Termin, Location) */}
             <div
               data-testid="standard-items-setting"
               className={`comic-panel-dark px-3 sm:px-4 py-2 flex align-items-center justify-content-between min-h-4rem h-auto w-full ${isCreator && !agenda.liveMeetingActive && !isClosed ? 'cursor-pointer' : ''}`}
@@ -833,7 +833,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                   ? 'Während einer laufenden Sitzung nicht änderbar'
                   : isClosed
                   ? 'Die Agenda ist geschlossen: Agendapunkte können nicht mehr geändert werden'
-                  : 'Begrüßung, Neuer Termin und Location als erste Punkte der Agenda'
+                  : 'Neuer Termin und Location als erste Punkte der Agenda'
               }
             >
               <div className="flex align-items-center gap-2 sm:gap-3 flex-1 overflow-hidden min-w-0">

@@ -253,7 +253,7 @@ export default function CreateFollowUpAgendaDialog({ visible, onHide, agenda, cu
           onClick={(e) => e.stopPropagation()}
         />
         <span className="text-white text-sm font-semibold">
-          Standardpunkte (Begrüßung, Neuer Termin, Location) übernehmen
+          Standardpunkte (Neuer Termin, Location) übernehmen
         </span>
       </div>
 

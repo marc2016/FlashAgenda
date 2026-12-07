@@ -5,6 +5,9 @@ import { ProgressBar } from 'primereact/progressbar';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { PersonChip, getAttendeeColor } from './PersonChip';
 import { format } from 'date-fns';
+import { de } from 'date-fns/locale';
+import AgendaMiniMap from './AgendaMiniMap';
+import MeetingWeather from './MeetingWeather';
 import { CARD_COLOR_PALETTE } from './AgendaAttendees';
 import { PinnedAchievementBadge } from './PinnedAchievementBadge';
 import { calculateAttendeeItemCounts, formatTimer } from '../utils/attendeeUtils';
@@ -936,6 +939,18 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
     }
   };
 
+  // Scheduled start: the agenda date, with a separate time field taking precedence (legacy data)
+  const meetingStart = useMemo(() => {
+    if (!agenda?.date) return null;
+    const d = new Date(agenda.date);
+    if (isNaN(d.getTime())) return null;
+    if (typeof agenda.time === 'string' && /^\d{1,2}:\d{2}$/.test(agenda.time)) {
+      const [h, m] = agenda.time.split(':').map(Number);
+      d.setHours(h, m, 0, 0);
+    }
+    return d;
+  }, [agenda?.date, agenda?.time]);
+
   const renderStatTile = (icon: string, value: React.ReactNode, label: string, valueClass = 'text-yellow-400') => (
     <div className="comic-panel-dark px-3 sm:px-4 py-3 flex align-items-center gap-3 min-w-0">
       <i className={`${icon} text-yellow-500 text-2xl flex-shrink-0`} />
@@ -1074,14 +1089,17 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
             PHASE 1: INTRO / TITLE SPLASH
             ═══════════════════════════════════════════════════════════════════════ */}
         {phase === 'intro' && (
-          <div className="w-full flex flex-column gap-3 my-auto mx-auto" style={{ maxWidth: '760px' }}>
-            <Panel className="flex flex-column align-items-center text-center gap-3">
+          <div className="w-full flex flex-column gap-3 my-auto mx-auto" style={{ maxWidth: '860px' }} data-testid="meeting-welcome">
+            <Panel className="flex flex-column align-items-center text-center gap-2 sm:gap-3">
               <img
                 src="/favicon.svg"
                 alt="FlashAgenda"
                 className="flex-shrink-0"
-                style={{ width: 'clamp(5rem, 18vw, 8rem)', height: 'clamp(5rem, 18vw, 8rem)', filter: 'drop-shadow(5px 5px 0 #000)' }}
+                style={{ width: 'clamp(4rem, 14vw, 6.5rem)', height: 'clamp(4rem, 14vw, 6.5rem)', filter: 'drop-shadow(5px 5px 0 #000)' }}
               />
+              <span className="comic-font text-2xl sm:text-4xl text-white" style={{ textShadow: '3px 3px 0 #000' }} data-testid="welcome-greeting">
+                Herzlich willkommen!
+              </span>
               <h1
                 className="text-3xl sm:text-5xl font-bold m-0 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600 line-height-2 word-break-break-word"
                 style={{ filter: 'drop-shadow(3px 3px 0px #000)', paddingBottom: '0.1em' }}
@@ -1090,33 +1108,41 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
               </h1>
             </Panel>
 
-            <div style={{ ...tileGridStyle, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))' }}>
-              {agenda?.date && renderStatTile(
-                'pi pi-calendar-plus',
-                <span className="text-white text-base sm:text-lg">
-                  {(() => {
-                    try {
-                      return format(new Date(agenda.date), 'dd.MM.yyyy · HH:mm');
-                    } catch {
-                      return agenda.date;
-                    }
-                  })()}
-                </span>,
-                'Datum'
-              )}
-              {agenda?.location?.name && (
-                <div className="comic-panel-dark px-3 sm:px-4 py-3 flex align-items-center gap-3 min-w-0">
-                  <i className="pi pi-map-marker text-yellow-500 text-2xl flex-shrink-0" />
-                  <div className="flex flex-column min-w-0">
-                    <span className="text-white text-base sm:text-lg font-bold white-space-nowrap overflow-hidden text-overflow-ellipsis" title={agenda.location.name}>
-                      {agenda.location.name}
-                    </span>
-                    <span className="text-xs text-gray-300 font-bold uppercase">Ort</span>
+            <div className="flex flex-column md:flex-row gap-3 align-items-stretch">
+              <div className="flex flex-column gap-3 flex-1 min-w-0">
+                {meetingStart && (
+                  <div className="comic-panel-dark px-3 sm:px-4 py-3 flex align-items-center gap-3 min-w-0" data-testid="welcome-start">
+                    <i className="pi pi-clock text-yellow-500 text-2xl flex-shrink-0" aria-hidden="true" />
+                    <div className="flex flex-column min-w-0">
+                      <span className="text-xl sm:text-2xl font-bold line-height-2 text-yellow-400">{format(meetingStart, 'HH:mm')} Uhr</span>
+                      <span className="text-xs sm:text-sm text-gray-200 font-bold">{format(meetingStart, 'EEEE, dd.MM.yyyy', { locale: de })}</span>
+                      <span className="text-xs text-gray-300 font-bold uppercase">Beginn</span>
+                    </div>
                   </div>
+                )}
+                <MeetingWeather lat={agenda?.location?.lat} lng={agenda?.location?.lng} />
+                <div style={{ ...tileGridStyle, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                  {renderStatTile('pi pi-users', totalAttendees, 'Teilnehmer')}
+                  {renderStatTile('pi pi-list', totalItems, 'Punkte')}
                 </div>
+              </div>
+
+              {agenda?.location?.name && (
+                <Panel testId="welcome-location" className="flex-1 min-w-0 flex flex-column">
+                  <div className="flex align-items-center gap-3 min-w-0">
+                    <i className="pi pi-map-marker text-yellow-500 text-2xl flex-shrink-0" aria-hidden="true" />
+                    <div className="flex flex-column min-w-0">
+                      <span className="text-white text-base sm:text-lg font-bold word-break-break-word">{agenda.location.name}</span>
+                      <span className="text-xs text-gray-300 font-bold uppercase">Wo wir sind</span>
+                    </div>
+                  </div>
+                  {typeof agenda.location.lat === 'number' && typeof agenda.location.lng === 'number' && (
+                    <div className="mt-3 border-round-lg overflow-hidden flex-1" style={{ border: '2px solid #000', minHeight: 160 }}>
+                      <AgendaMiniMap location={agenda.location} height={200} />
+                    </div>
+                  )}
+                </Panel>
               )}
-              {renderStatTile('pi pi-users', totalAttendees, 'Teilnehmer')}
-              {renderStatTile('pi pi-list', totalItems, 'Agendapunkte')}
             </div>
 
             <Panel>

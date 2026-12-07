@@ -1,12 +1,11 @@
 import { test, expect } from '@playwright/test';
 
 const STANDARD_ITEMS = [
-  { systemKey: 'welcome', title: 'Begrüßung' },
   { systemKey: 'next_meeting', title: 'Neuer Termin' },
   { systemKey: 'location', title: 'Location' }
 ];
 
-test.describe('FlashAgenda - Standardpunkte (Begrüßung, Neuer Termin, Location)', () => {
+test.describe('FlashAgenda - Standardpunkte (Neuer Termin, Location)', () => {
   const baseAgenda = {
     _id: 'standard-items-agenda-303',
     title: 'Stammtisch',
@@ -103,7 +102,9 @@ test.describe('FlashAgenda - Standardpunkte (Begrüßung, Neuer Termin, Location
       await expect(card).toContainText(std.title);
       await expect(card.getByText('System').first()).toBeVisible();
     }
-    await expect(page.getByTestId('agenda-item-3')).toContainText('Beliebter Punkt');
+    await expect(page.getByTestId('agenda-item-2')).toContainText('Beliebter Punkt');
+    // The welcome is a fixed step of the presentation, not an agenda item
+    await expect(page.locator('[data-testid^="agenda-item-"]', { hasText: 'Begrüßung' })).toHaveCount(0);
   });
 
   test('2. Standard items stay on top when sorting by rating', async ({ page }) => {
@@ -114,10 +115,9 @@ test.describe('FlashAgenda - Standardpunkte (Begrüßung, Neuer Termin, Location
 
     await page.locator('button[title="Nach Bewertung sortieren"]').click();
 
-    await expect(page.getByTestId('agenda-item-0')).toContainText('Begrüßung');
-    await expect(page.getByTestId('agenda-item-1')).toContainText('Neuer Termin');
-    await expect(page.getByTestId('agenda-item-2')).toContainText('Location');
-    await expect(page.getByTestId('agenda-item-3')).toContainText('Beliebter Punkt');
+    await expect(page.getByTestId('agenda-item-0')).toContainText('Neuer Termin');
+    await expect(page.getByTestId('agenda-item-1')).toContainText('Location');
+    await expect(page.getByTestId('agenda-item-2')).toContainText('Beliebter Punkt');
   });
 
   test('3. Disabling removes the standard items again', async ({ page }) => {

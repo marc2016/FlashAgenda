@@ -43,7 +43,7 @@ const attendee = (person: Person, now: number, extra: Record<string, unknown> = 
   ...extra
 });
 
-const systemItem = (systemKey: 'welcome' | 'next_meeting' | 'location', title: string, now: number) => ({
+const systemItem = (systemKey: 'next_meeting' | 'location', title: string, now: number) => ({
   title,
   systemKey,
   author: 'System',
@@ -99,7 +99,6 @@ export function buildSeedAgendas(now: number = Date.now()) {
     sortOrder: 'asc',
     attendees: [attendee(max, now), attendee(anna, now), attendee(tom, now), attendee(lena, now)],
     items: [
-      systemItem('welcome', 'Begrüßung', now),
       systemItem('next_meeting', 'Neuer Termin', now),
       systemItem('location', 'Location', now),
       item(anna, 'Grillfest im Sommer planen', now, {
@@ -182,7 +181,7 @@ export function buildSeedAgendas(now: number = Date.now()) {
     liveMeetingActive: true,
     liveMeetingStatus: 'in_progress',
     liveMeetingPhase: 'agenda_items',
-    liveMeetingCurrentItemIndex: 3,
+    liveMeetingCurrentItemIndex: 2,
     liveMeetingElapsedSeconds: 900,
     liveMeetingCurrentItemElapsedSeconds: 120,
     liveMeetingPaused: false,
@@ -195,7 +194,6 @@ export function buildSeedAgendas(now: number = Date.now()) {
       attendee(lena, now, { attendanceStatus: 'absent' })
     ],
     items: [
-      { ...systemItem('welcome', 'Begrüßung', now), completed: true, durationSeconds: 180 },
       { ...systemItem('next_meeting', 'Neuer Termin', now), completed: true, durationSeconds: 240 },
       { ...systemItem('location', 'Location', now), completed: true, durationSeconds: 120 },
       item(tom, 'Standplan und Genehmigung', now, {

@@ -387,7 +387,7 @@ describe('POST /api/agendas', () => {
   it('adds standard items when requested', async () => {
     const res = await request(app).post('/api/agendas').send({ title: 'Mit Standard', userName: 'Clara', includeStandardItems: true });
     expect(res.status).toBe(201);
-    expect(res.body.items.some((i: any) => i.systemKey === 'welcome')).toBe(true);
+    expect(res.body.items.some((i: any) => i.systemKey === 'next_meeting')).toBe(true);
   });
 
   it('returns 500 when saving fails', async () => {
@@ -443,7 +443,7 @@ describe('PUT /api/agendas/:id', () => {
     expect(res.status).toBe(200);
     expect(agenda.auditLogs.at(-1).details).toContain('manuell wieder geöffnet');
     expect(agenda.auditLogs.at(-1).details).toContain('Standardpunkte aktiviert');
-    expect(agenda.items.some((i: any) => i.systemKey === 'welcome')).toBe(true);
+    expect(agenda.items.some((i: any) => i.systemKey === 'next_meeting')).toBe(true);
   });
 
   it('sets createdBy on legacy agendas without creator', async () => {

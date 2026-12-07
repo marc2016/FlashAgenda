@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import app from './app';
 import { initSocketService } from './services/socketService';
+import { removeLegacyWelcomeItems } from './migrations/removeWelcomeItems';
 
 dotenv.config();
 
@@ -28,7 +29,15 @@ initSocketService(server);
 const mongoUri: string = process.env.MONGO_URI || 'mongodb://localhost:27017/flashagenda';
 
 mongoose.connect(mongoUri)
-  .then(() => console.log('Connected to MongoDB'))
+  .then(async () => {
+    console.log('Connected to MongoDB');
+    try {
+      const changed = await removeLegacyWelcomeItems();
+      if (changed > 0) console.log(`Removed the old "Begrüßung" item from ${changed} agenda(s)`);
+    } catch (err) {
+      console.error('Migration of welcome items failed', err);
+    }
+  })
   .catch((err: Error) => console.error('Failed to connect to MongoDB', err));
 
 server.listen(PORT, () => {

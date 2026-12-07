@@ -15,7 +15,7 @@
 - **Details auf einen Blick**: Datum, Ort mit Karte (Leaflet / OpenStreetMap), Speisekarte und Annahmeschluss für neue Punkte. Abschnitte lassen sich einklappen und zeigen dann eine kurze Zusammenfassung.
 - **Agendapunkte**: Beschreibungen mit Markdown, Bilder, Abstimmungen, Daumen hoch, Kommentare mit Reaktionen und PDF-Anhängen, Anpinnen, Sortieren, Übertragen an andere Personen.
 - **Standardpunkte**: Auf Wunsch stehen „Begrüßung“, „Neuer Termin“ und „Location“ automatisch oben.
-- **Live-Sitzung**: Präsentationsmodus mit Anwesenheitsabfrage, Timern je Punkt, Beschlüssen, Protokoll-Export (Markdown) und Folge-Agenda mit den gepinnten Punkten. Alle Geräte bleiben synchron.
+- **Live-Sitzung**: Präsentationsmodus mit Begrüßung (Beginn, Ort mit Karte, Wetter vor Ort über [Open-Meteo](https://open-meteo.com/); es werden nur gerundete Koordinaten übertragen), Anwesenheitsabfrage, Timern je Punkt, Beschlüssen, Protokoll-Export (Markdown) und Folge-Agenda mit den gepinnten Punkten. Alle Geräte bleiben synchron.
 - **Echtzeit**: Änderungen erscheinen sofort bei allen (Socket.io), inklusive Anzeige, wer online ist.
 - **Erfolge**: Persönliche Erfolge und Wanderpokale je Agenda.
 - **PWA & Offline**: Installierbar auf dem Handy; Änderungen werden offline zwischengespeichert und später synchronisiert.
