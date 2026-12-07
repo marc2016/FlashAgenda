@@ -15,6 +15,7 @@ import { MDXEditor } from '@mdxeditor/editor';
 import '@mdxeditor/editor/style.css';
 import { READONLY_PLUGINS } from '../utils/markdownPlugins';
 import CreateFollowUpAgendaDialog from './CreateFollowUpAgendaDialog';
+import ImageLightbox from './ImageLightbox';
 
 export { formatTimer } from '../utils/attendeeUtils';
 
@@ -111,6 +112,9 @@ export const calculateItemSeconds = (agenda: any, targetItem?: any, now: number 
 
 const plural = (count: number, singular: string, pluralForm: string): string =>
   `${count} ${count === 1 ? singular : pluralForm}`;
+
+const isImageAttachment = (att: any): boolean =>
+  !!att?.url && (String(att.type || '').startsWith('image/') || /^data:image\//.test(att.url));
 
 const hasValidDate = (dateInput?: string | Date): boolean => {
   if (!dateInput) return false;
@@ -349,6 +353,13 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
     }
   };
 
+  // Enlarged image view
+  const [lightbox, setLightbox] = useState<{ images: string[]; index: number | null }>({ images: [], index: null });
+  // Another item (also when the presenter moves on from another device) closes the view
+  useEffect(() => {
+    setLightbox({ images: [], index: null });
+  }, [currentItemIndex, phase]);
+
   // Quick note / decision state
   const [quickNote, setQuickNote] = useState('');
   const [isSavingNote, setIsSavingNote] = useState(false);
@@ -510,6 +521,12 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
   // Current active attendee & item
   const currentAttendee = localAttendees[currentAttendeeIndex] || null;
   const currentItem = localItems[currentItemIndex] || null;
+  // Images of the current item; the legacy single image is not shown twice
+  const itemImages = useMemo<string[]>(() => {
+    if (!currentItem) return [];
+    const all = [currentItem.imageUrl, ...(currentItem.imageUrls || [])].filter((u: any) => typeof u === 'string' && u);
+    return [...new Set(all)] as string[];
+  }, [currentItem]);
 
   // Save current item duration
   const saveCurrentItemDuration = useCallback(
@@ -1590,26 +1607,28 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                             )}
                           </div>
 
-                          {(currentItem.imageUrl || (currentItem.imageUrls && currentItem.imageUrls.length > 0)) && (
+                          {itemImages.length > 0 && (
                             <div className="flex flex-column gap-2">
                               <span className="text-xs font-bold text-yellow-400 uppercase">Anhänge & Bilder</span>
                               <div className="flex flex-wrap gap-2">
-                                {currentItem.imageUrl && (
-                                  <img
-                                    src={currentItem.imageUrl}
-                                    alt="TOP Anhang"
-                                    className="border-round-xl object-contain max-h-16rem max-w-full"
-                                    style={{ border: '2px solid #000', boxShadow: '2px 2px 0 #000' }}
-                                  />
-                                )}
-                                {currentItem.imageUrls?.map((imgUrl: string, imgIdx: number) => (
-                                  <img
+                                {itemImages.map((imgUrl, imgIdx) => (
+                                  <button
                                     key={imgIdx}
-                                    src={imgUrl}
-                                    alt={`TOP Anhang ${imgIdx + 1}`}
-                                    className="border-round-xl object-contain max-h-16rem max-w-full"
-                                    style={{ border: '2px solid #000', boxShadow: '2px 2px 0 #000' }}
-                                  />
+                                    type="button"
+                                    className="p-0 border-none bg-transparent cursor-pointer border-round-xl"
+                                    style={{ cursor: 'zoom-in' }}
+                                    onClick={() => setLightbox({ images: itemImages, index: imgIdx })}
+                                    title="Bild vergrößern"
+                                    aria-label={`Bild ${imgIdx + 1} vergrößern`}
+                                    data-testid={`item-image-${imgIdx}`}
+                                  >
+                                    <img
+                                      src={imgUrl}
+                                      alt={`TOP Anhang ${imgIdx + 1}`}
+                                      className="border-round-xl object-contain max-h-16rem max-w-full block"
+                                      style={{ border: '2px solid #000', boxShadow: '2px 2px 0 #000' }}
+                                    />
+                                  </button>
                                 ))}
                               </div>
                             </div>
@@ -1707,7 +1726,22 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                                     <p className="m-0 text-xs sm:text-sm text-gray-200 white-space-pre-wrap">{comment.text}</p>
                                     {comment.attachments && comment.attachments.length > 0 && (
                                       <div className="flex flex-wrap gap-1 mt-1">
-                                        {comment.attachments.map((att: any, aIdx: number) => (
+                                        {comment.attachments.map((att: any, aIdx: number) => isImageAttachment(att) ? (
+                                          <button
+                                            key={aIdx}
+                                            type="button"
+                                            className="p-0 border-none bg-transparent border-round"
+                                            style={{ cursor: 'zoom-in' }}
+                                            onClick={() => {
+                                              const imgs = comment.attachments.filter(isImageAttachment).map((a: any) => a.url);
+                                              setLightbox({ images: imgs, index: imgs.indexOf(att.url) });
+                                            }}
+                                            title={`${att.name} vergrößern`}
+                                            data-testid="comment-image-attachment"
+                                          >
+                                            <img src={att.url} alt={att.name} className="border-round block" style={{ height: '3.5rem', maxWidth: '6rem', objectFit: 'cover', border: '2px solid #000' }} />
+                                          </button>
+                                        ) : (
                                           <a
                                             key={aIdx}
                                             href={att.url}
@@ -1957,6 +1991,11 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
         )}
         </div>
       </main>
+      <ImageLightbox
+        images={lightbox.images}
+        index={lightbox.index}
+        onIndexChange={(index) => setLightbox((prev) => ({ ...prev, index }))}
+      />
     </Dialog>
   );
 };
