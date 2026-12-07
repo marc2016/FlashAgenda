@@ -11,6 +11,7 @@ import { PinnedAchievementBadge } from './PinnedAchievementBadge';
 import { calculateAttendeeItemCounts } from '../utils/attendeeUtils';
 import SectionCollapseToggle from './SectionCollapseToggle';
 import SectionSummary from './SectionSummary';
+import AvatarCropper from './AvatarCropper';
 import { useCollapsedSection } from '../hooks/useCollapsedSection';
 
 interface Attendee {
@@ -148,6 +149,8 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
   const [avatarModalVisible, setAvatarModalVisible] = useState(false);
   const [avatarUrlInput, setAvatarUrlInput] = useState('');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  // Image currently being cropped (new upload or the existing avatar); null = no crop step
+  const [cropSource, setCropSource] = useState<string | null>(null);
 
   // Edit / Delete Attendee Modal State
   const [editingAttendee, setEditingAttendee] = useState<Attendee | null>(null);
@@ -181,58 +184,27 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
     }
   }, [newName, newEmail, onAdd]);
 
-  const compressImage = (file: File): Promise<string> => {
-    return new Promise((resolve) => {
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxDim = 300;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height) {
-            if (width > maxDim) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            }
-          } else {
-            if (height > maxDim) {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', 0.8));
-          } else {
-            resolve(e.target?.result as string);
-          }
-        };
-        img.src = e.target?.result as string;
-      };
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(reader.error);
       reader.readAsDataURL(file);
     });
-  };
 
+  // A chosen file always goes through the crop step; the cropper saves a small square JPEG
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (file) {
-      setUploadingAvatar(true);
       try {
-        const compressedDataUrl = await compressImage(file);
-        setAvatarUrlInput(compressedDataUrl);
+        setCropSource(await readFileAsDataUrl(file));
       } catch (err) {
-        console.error('Failed to compress avatar image', err);
-      } finally {
-        setUploadingAvatar(false);
+        console.error('Failed to read avatar image', err);
       }
     }
+    // Allow choosing the same file again
+    input.value = '';
   };
 
   const handleSaveAvatar = async () => {
@@ -436,6 +408,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
                           onClick={(e) => {
                             e.stopPropagation();
                             setAvatarUrlInput(att.avatarUrl || '');
+                            setCropSource(null);
                             setAvatarModalVisible(true);
                           }}
                           className="absolute bottom-0 right-0 bg-yellow-500 text-black border-circle border-1 border-black p-1 flex align-items-center justify-content-center cursor-pointer hover:scale-110 transition-transform shadow-2"
@@ -730,11 +703,20 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
         }
         visible={avatarModalVisible}
         style={{ width: '92vw', maxWidth: '450px' }}
-        onHide={() => setAvatarModalVisible(false)}
+        onHide={() => { setAvatarModalVisible(false); setCropSource(null); }}
         className="glass-panel"
         modal
         blockScroll
       >
+        {cropSource ? (
+          <div className="pt-3">
+            <AvatarCropper
+              src={cropSource}
+              onApply={(dataUrl) => { setAvatarUrlInput(dataUrl); setCropSource(null); }}
+              onCancel={() => setCropSource(null)}
+            />
+          </div>
+        ) : (
         <div className="flex flex-column gap-3 pt-3">
           <label className="text-xs sm:text-sm font-bold text-gray-300">Profilbild von Gerät wählen oder Bild-URL eingeben:</label>
           
@@ -768,7 +750,15 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
           {avatarUrlInput && (
             <div className="flex flex-column align-items-center gap-2 mt-2">
               <span className="text-xs text-gray-400">Vorschau:</span>
-              <img src={avatarUrlInput} alt="Vorschau" style={{ width: '4.5rem', height: '4.5rem', objectFit: 'cover' }} className="border-circle border-2 border-yellow-500" />
+              <img src={avatarUrlInput} alt="Vorschau" data-testid="avatar-preview" style={{ width: '4.5rem', height: '4.5rem', objectFit: 'cover' }} className="border-circle border-2 border-yellow-500" />
+              <Button
+                type="button"
+                label="Ausschnitt anpassen"
+                icon="pi pi-arrows-alt"
+                className="p-button-text p-button-warning p-button-sm text-xs"
+                onClick={() => setCropSource(avatarUrlInput)}
+                data-testid="avatar-adjust-crop-btn"
+              />
             </div>
           )}
 
@@ -790,6 +780,7 @@ export default function AgendaAttendees({ agendaId, attendees, items = [], curre
             />
           </div>
         </div>
+        )}
       </Dialog>
 
       {/* QR Code Person Transfer Modal */}
