@@ -103,58 +103,121 @@ export const setCachedAgenda = (agendaId: string, data: any) => {
   }
 };
 
-export const processOfflineQueue = async (onSuccess?: (agendaId: string, updatedData: any) => void) => {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-  const queue = getOfflineQueue();
-  if (queue.length === 0) return;
+type SyncedListener = (agendaId: string, updatedData: any) => void;
+const syncedListeners: Set<SyncedListener> = new Set();
 
-  const remainingQueue: QueueAction[] = [];
+/** Called with the server's answer whenever queued changes of an agenda were saved. */
+export const subscribeSyncedAgenda = (listener: SyncedListener) => {
+  syncedListeners.add(listener);
+  return () => {
+    syncedListeners.delete(listener);
+  };
+};
 
-  for (const action of queue) {
-    try {
-      let endpoint = `/api/agendas/${action.agendaId}`;
-      let bodyData = action.payload;
+/** Whether changes made offline for this agenda still wait to be sent: local state is newer than the server's. */
+export const hasPendingActions = (agendaId: string): boolean =>
+  getOfflineQueue().some((a) => a.agendaId === agendaId);
 
-      if (action.type === 'UPDATE_ITEMS' && Array.isArray(action.payload)) {
-        bodyData = { items: action.payload };
-      }
-
-      const response = await fetch(endpoint, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(bodyData),
-      });
-
-      if (response.ok) {
-        const updatedAgenda = await response.json();
-        setCachedAgenda(action.agendaId, updatedAgenda);
-        if (onSuccess) {
-          onSuccess(action.agendaId, updatedAgenda);
-        }
-      } else if (response.status >= 400 && response.status < 500) {
-        // 4xx errors (e.g. 403 Forbidden, 404 Not Found) will never succeed — drop action from queue
-        console.warn(`Dropping unresolvable 4xx offline action (${response.status}):`, action);
-      } else {
-        // 5xx server errors — retry up to MAX_RETRIES times
-        const currentRetries = (action.retries || 0) + 1;
-        if (currentRetries < MAX_RETRIES) {
-          remainingQueue.push({ ...action, retries: currentRetries });
-        } else {
-          console.warn(`Dropping offline action after ${MAX_RETRIES} failed attempts:`, action);
-        }
-      }
-    } catch (err) {
-      console.error('Sync action failed:', action, err);
-      const currentRetries = (action.retries || 0) + 1;
-      if (currentRetries < MAX_RETRIES) {
-        remainingQueue.push({ ...action, retries: currentRetries });
-      } else {
-        console.warn(`Dropping offline action after ${MAX_RETRIES} network errors:`, action);
-      }
+/** One PUT body with all queued changes of an agenda, later changes winning. */
+export const combinePayloads = (actions: QueueAction[]): Record<string, any> => {
+  const body: Record<string, any> = {};
+  for (const action of [...actions].sort((a, b) => a.timestamp - b.timestamp)) {
+    if (action.type === 'UPDATE_ITEMS' && Array.isArray(action.payload)) {
+      body.items = action.payload;
+    } else if (action.payload && typeof action.payload === 'object') {
+      Object.assign(body, action.payload);
     }
   }
+  return body;
+};
 
-  saveOfflineQueue(remainingQueue);
+const sendUpdate = (agendaId: string, body: any) =>
+  fetch(`/api/agendas/${agendaId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+let syncRunning: Promise<void> | null = null;
+
+/**
+ * Sends what was changed offline. All queued changes of an agenda go out as a single update, so
+ * other devices (and a running presentation) jump straight to the final state instead of
+ * replaying every step. Only one run at a time: the online event, the interval and the agenda
+ * page may all trigger it.
+ */
+export const processOfflineQueue = async (onSuccess?: (agendaId: string, updatedData: any) => void): Promise<void> => {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+  if (syncRunning) return syncRunning;
+  if (getOfflineQueue().length === 0) return;
+
+  syncRunning = (async () => {
+    const queue = getOfflineQueue();
+    const handled = new Set<string>();
+    const retry = new Map<string, QueueAction>();
+
+    const succeeded = (agendaId: string, updatedAgenda: any) => {
+      setCachedAgenda(agendaId, updatedAgenda);
+      onSuccess?.(agendaId, updatedAgenda);
+      syncedListeners.forEach((listener) => listener(agendaId, updatedAgenda));
+    };
+
+    const failed = (action: QueueAction, reason: string) => {
+      const retries = (action.retries || 0) + 1;
+      if (retries < MAX_RETRIES) {
+        retry.set(action.id, { ...action, retries });
+      } else {
+        console.warn(`Dropping offline action after ${MAX_RETRIES} attempts (${reason}):`, action);
+      }
+    };
+
+    const agendaIds = [...new Set(queue.map((a) => a.agendaId))];
+    for (const agendaId of agendaIds) {
+      const actions = queue.filter((a) => a.agendaId === agendaId);
+      actions.forEach((a) => handled.add(a.id));
+      try {
+        const response = await sendUpdate(agendaId, combinePayloads(actions));
+        if (response.ok) {
+          succeeded(agendaId, await response.json());
+          continue;
+        }
+        if (response.status >= 400 && response.status < 500) {
+          if (actions.length === 1) {
+            // 4xx (e.g. 403 Forbidden, 404 Not Found) will never succeed — drop it
+            console.warn(`Dropping unresolvable 4xx offline action (${response.status}):`, actions[0]);
+            continue;
+          }
+          // One rejected change must not take the others with it: send them one by one
+          for (const action of actions) {
+            try {
+              const single = await sendUpdate(agendaId, combinePayloads([action]));
+              if (single.ok) succeeded(agendaId, await single.json());
+              else if (single.status >= 400 && single.status < 500) console.warn(`Dropping unresolvable 4xx offline action (${single.status}):`, action);
+              else failed(action, `HTTP ${single.status}`);
+            } catch (err) {
+              console.error('Sync action failed:', action, err);
+              failed(action, 'network error');
+            }
+          }
+          continue;
+        }
+        actions.forEach((a) => failed(a, `HTTP ${response.status}`));
+      } catch (err) {
+        console.error('Sync action failed:', actions, err);
+        actions.forEach((a) => failed(a, 'network error'));
+      }
+    }
+
+    // Keep what was queued while this run was busy
+    const latest = getOfflineQueue().filter((a) => !handled.has(a.id));
+    saveOfflineQueue([...retry.values(), ...latest]);
+  })();
+
+  try {
+    await syncRunning;
+  } finally {
+    syncRunning = null;
+  }
 };
 
 export const notifyOfflineState = (isOnline: boolean) => {

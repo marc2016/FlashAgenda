@@ -142,6 +142,103 @@ describe('processOfflineQueue', () => {
   });
 });
 
+describe('offline changes are sent as one update', () => {
+  it('combines all queued changes of an agenda into one request, later changes winning', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ _id: 'a1', liveMeetingCurrentItemIndex: 4 }));
+    vi.stubGlobal('fetch', fetchMock);
+    sync.saveOfflineQueue([
+      { id: '1', agendaId: 'a1', type: 'UPDATE_AGENDA', payload: { liveMeetingCurrentItemIndex: 2, userId: 'u' }, timestamp: 1, retries: 0 },
+      { id: '2', agendaId: 'a1', type: 'UPDATE_ITEMS', payload: [{ _id: 'i1', completed: true }], timestamp: 2, retries: 0 },
+      { id: '3', agendaId: 'a1', type: 'UPDATE_AGENDA', payload: { liveMeetingCurrentItemIndex: 4 }, timestamp: 3, retries: 0 },
+      { id: '4', agendaId: 'a2', type: 'UPDATE_AGENDA', payload: { title: 'B' }, timestamp: 4, retries: 0 },
+    ]);
+    await sync.processOfflineQueue();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const first = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/agendas/a1');
+    expect(first).toEqual({ liveMeetingCurrentItemIndex: 4, userId: 'u', items: [{ _id: 'i1', completed: true }] });
+    expect(sync.getOfflineQueue()).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
+  it('combinePayloads orders by time and unwraps item arrays', () => {
+    expect(sync.combinePayloads([
+      { id: 'b', agendaId: 'a', type: 'UPDATE_AGENDA', payload: { x: 2 }, timestamp: 2 },
+      { id: 'a', agendaId: 'a', type: 'UPDATE_AGENDA', payload: { x: 1, y: 1 }, timestamp: 1 },
+      { id: 'c', agendaId: 'a', type: 'UPDATE_ITEMS', payload: { items: [1], userId: 'u' }, timestamp: 3 },
+    ])).toEqual({ x: 2, y: 1, items: [1], userId: 'u' });
+  });
+
+  it('runs only once at a time', async () => {
+    let release: (v: any) => void = () => {};
+    const fetchMock = vi.fn(() => new Promise((resolve) => { release = resolve; }));
+    vi.stubGlobal('fetch', fetchMock);
+    sync.enqueueAction('a1', 'UPDATE_AGENDA', { title: 'X' });
+    const runA = sync.processOfflineQueue();
+    const runB = sync.processOfflineQueue();
+    await Promise.resolve();
+    release(okResponse({ _id: 'a1' }));
+    await Promise.all([runA, runB]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps changes queued while a run is busy', async () => {
+    let release: (v: any) => void = () => {};
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => { release = resolve; })));
+    sync.enqueueAction('a1', 'UPDATE_AGENDA', { title: 'X' });
+    const run = sync.processOfflineQueue();
+    await Promise.resolve();
+    sync.enqueueAction('a2', 'UPDATE_AGENDA', { title: 'später' });
+    release(okResponse({ _id: 'a1' }));
+    await run;
+    expect(sync.getOfflineQueue().map((a) => a.agendaId)).toEqual(['a2']);
+    vi.unstubAllGlobals();
+  });
+
+  it('sends changes one by one when the combined update is refused, keeping the valid ones', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(errResponse(403))
+      .mockResolvedValueOnce(errResponse(403))
+      .mockResolvedValueOnce(okResponse({ _id: 'a1', liveMeetingCurrentItemIndex: 3 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const synced = vi.fn();
+    const unsubscribe = sync.subscribeSyncedAgenda(synced);
+    sync.saveOfflineQueue([
+      { id: '1', agendaId: 'a1', type: 'UPDATE_ITEMS', payload: [{ title: 'neu' }], timestamp: 1, retries: 0 },
+      { id: '2', agendaId: 'a1', type: 'UPDATE_AGENDA', payload: { liveMeetingCurrentItemIndex: 3 }, timestamp: 2, retries: 0 },
+    ]);
+    await sync.processOfflineQueue();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(synced).toHaveBeenCalledWith('a1', { _id: 'a1', liveMeetingCurrentItemIndex: 3 });
+    expect(sync.getOfflineQueue()).toEqual([]);
+    unsubscribe();
+    vi.unstubAllGlobals();
+  });
+
+  it('hasPendingActions tells whether an agenda still waits for its offline changes', () => {
+    expect(sync.hasPendingActions('a1')).toBe(false);
+    sync.enqueueAction('a1', 'UPDATE_AGENDA', { title: 'X' });
+    expect(sync.hasPendingActions('a1')).toBe(true);
+    expect(sync.hasPendingActions('a2')).toBe(false);
+  });
+
+  it('notifies synced-agenda listeners until unsubscribed', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okResponse({ _id: 'a1' })));
+    const listener = vi.fn();
+    const unsubscribe = sync.subscribeSyncedAgenda(listener);
+    sync.enqueueAction('a1', 'UPDATE_AGENDA', { title: 'X' });
+    await sync.processOfflineQueue();
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    sync.enqueueAction('a1', 'UPDATE_AGENDA', { title: 'Y' });
+    await sync.processOfflineQueue();
+    expect(listener).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('listeners and browser events', () => {
   it('notifies subscribers immediately and on queue changes until unsubscribed', () => {
     const listener = vi.fn();

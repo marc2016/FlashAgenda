@@ -297,6 +297,17 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
   const prevItemIndexRef = useRef<number>(-1);
   const prevPhaseRef = useRef<LiveMeetingPhase | null>(null);
 
+  // Checkpoint of the meeting clock: the elapsed time up to now plus a fresh start mark.
+  // Both fields must always be written together; keeping the old start mark next to an
+  // updated elapsed time would count the running time twice.
+  const sessionClock = (now: number = Date.now()) => {
+    const running = !!agenda?.liveMeetingActive && !agenda?.liveMeetingPaused;
+    return {
+      liveMeetingElapsedSeconds: calculateSessionSeconds(agenda, now),
+      liveMeetingStartedAt: running ? new Date(now).toISOString() : null,
+    };
+  };
+
   // Toggle pause/resume for both session and item timers
   const handleTogglePause = () => {
     const isCurrentlyRunning = !agenda?.liveMeetingPaused;
@@ -700,7 +711,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
     await saveAttendees(updated, {
       liveMeetingPhase: nextPhase,
       liveMeetingCurrentAttendeeIndex: isLastAttendee ? currentAttendeeIndex : nextIndex,
-      liveMeetingElapsedSeconds: sessionSeconds,
+      ...sessionClock(),
     });
 
     if (!isLastAttendee) {
@@ -718,7 +729,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
     await onUpdateAgenda({
       liveMeetingPhase: nextPhase,
       liveMeetingCurrentAttendeeIndex: isLastAttendee ? currentAttendeeIndex : nextIndex,
-      liveMeetingElapsedSeconds: sessionSeconds,
+      ...sessionClock(),
     });
 
     if (!isLastAttendee) {
@@ -735,7 +746,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
       await onUpdateAgenda({
         liveMeetingCurrentAttendeeIndex: prevIndex,
         liveMeetingPhase: 'roll_call_step',
-        liveMeetingElapsedSeconds: sessionSeconds,
+        ...sessionClock(),
       });
     }
   };
@@ -751,7 +762,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
     });
     await saveAttendees(updated, {
       liveMeetingPhase: 'roll_call_summary',
-      liveMeetingElapsedSeconds: sessionSeconds,
+      ...sessionClock(),
     });
   };
 
@@ -778,7 +789,6 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
       console.error('Failed to update item on next:', err);
     }
 
-    const curSession = calculateSessionSeconds(agenda, now);
     const isRunning = !agenda?.liveMeetingPaused;
     const isoNow = new Date().toISOString();
 
@@ -792,15 +802,14 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
         liveMeetingCurrentItemElapsedSeconds: nextDuration,
         liveMeetingItemStartedAt: isRunning ? isoNow : null,
         liveMeetingPhase: 'agenda_items',
-        liveMeetingElapsedSeconds: curSession,
-        liveMeetingStartedAt: isRunning ? (agenda?.liveMeetingStartedAt || isoNow) : null,
+        ...sessionClock(),
         liveMeetingPaused: !isRunning,
       });
     } else {
       setPhase('summary');
       await onUpdateAgenda({
         liveMeetingPhase: 'summary',
-        liveMeetingElapsedSeconds: curSession,
+        ...sessionClock(),
         liveMeetingItemStartedAt: null,
         liveMeetingPaused: !isRunning,
       });
@@ -830,7 +839,6 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
           console.error('Failed to update item duration on prev:', err);
         }
       }
-      const curSession = calculateSessionSeconds(agenda, now);
       const isRunning = !agenda?.liveMeetingPaused;
       const isoNow = new Date().toISOString();
       const prevIdx = currentItemIndex - 1;
@@ -842,8 +850,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
         liveMeetingCurrentItemElapsedSeconds: prevDuration,
         liveMeetingItemStartedAt: isRunning ? isoNow : null,
         liveMeetingPhase: 'agenda_items',
-        liveMeetingElapsedSeconds: curSession,
-        liveMeetingStartedAt: isRunning ? (agenda?.liveMeetingStartedAt || isoNow) : null,
+        ...sessionClock(),
         liveMeetingPaused: !isRunning,
       });
     }
@@ -873,7 +880,6 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
         }
       }
     }
-    const curSession = calculateSessionSeconds(agenda, now);
     const isRunning = !agenda?.liveMeetingPaused;
     const isoNow = new Date().toISOString();
     const targetDuration = updated[index]?.durationSeconds || 0;
@@ -885,8 +891,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
       liveMeetingCurrentItemElapsedSeconds: targetDuration,
       liveMeetingItemStartedAt: isRunning ? isoNow : null,
       liveMeetingPhase: 'agenda_items',
-      liveMeetingElapsedSeconds: curSession,
-      liveMeetingStartedAt: isRunning ? (agenda?.liveMeetingStartedAt || isoNow) : null,
+      ...sessionClock(),
       liveMeetingPaused: !isRunning,
     });
   };
@@ -901,8 +906,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
       liveMeetingCurrentItemIndex: startIdx,
       liveMeetingCurrentItemElapsedSeconds: startDuration,
       liveMeetingItemStartedAt: isSessionRunning ? now : null,
-      liveMeetingElapsedSeconds: sessionSeconds,
-      liveMeetingStartedAt: isSessionRunning ? (agenda?.liveMeetingStartedAt || now) : null,
+      ...sessionClock(),
       liveMeetingPaused: !isSessionRunning,
     });
   };
@@ -1158,7 +1162,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                       onUpdateAgenda({
                         liveMeetingPhase: 'roll_call_step',
                         liveMeetingCurrentAttendeeIndex: 0,
-                        liveMeetingElapsedSeconds: sessionSeconds,
+                        ...sessionClock(),
                       });
                     }}
                     data-testid="start-rollcall-btn"
@@ -1284,7 +1288,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                     setPhase('roll_call_summary');
                     onUpdateAgenda({
                       liveMeetingPhase: 'roll_call_summary',
-                      liveMeetingElapsedSeconds: sessionSeconds,
+                      ...sessionClock(),
                     });
                   }}
                   className="text-yellow-400 ml-auto"
@@ -1419,7 +1423,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                     onUpdateAgenda({
                       liveMeetingPhase: 'roll_call_step',
                       liveMeetingCurrentAttendeeIndex: 0,
-                      liveMeetingElapsedSeconds: sessionSeconds,
+                      ...sessionClock(),
                     });
                   }}
                 />
@@ -1454,7 +1458,7 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                     setPhase('summary');
                     onUpdateAgenda({
                       liveMeetingPhase: 'summary',
-                      liveMeetingElapsedSeconds: sessionSeconds,
+                      ...sessionClock(),
                     });
                   }}
                 />
@@ -1515,13 +1519,25 @@ export const LiveMeetingModal: React.FC<LiveMeetingModalProps> = ({
                             {currentItem.title}
                           </h2>
 
-                          {currentItem.author && (
+                          {(currentItem.author || hasValidDate(currentItem.createdAt)) && (
                             <div className="flex align-items-center gap-2 flex-wrap">
-                              <PersonChip
-                                name={currentItem.author}
-                                color={getAttendeeColor(attendees, currentItem.author).color}
-                                size="sm"
-                              />
+                              {currentItem.author && (
+                                <PersonChip
+                                  name={currentItem.author}
+                                  color={getAttendeeColor(attendees, currentItem.author).color}
+                                  size="sm"
+                                />
+                              )}
+                              {hasValidDate(currentItem.createdAt) && (
+                                <span
+                                  className="flex align-items-center gap-1 text-xs sm:text-sm text-gray-300 font-bold"
+                                  title="Erstellt am"
+                                  data-testid="item-created-at"
+                                >
+                                  <i className="pi pi-calendar-plus" aria-hidden="true" />
+                                  {format(new Date(currentItem.createdAt), 'dd.MM.yyyy · HH:mm')} Uhr
+                                </span>
+                              )}
                             </div>
                           )}
 

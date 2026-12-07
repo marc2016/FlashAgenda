@@ -26,7 +26,9 @@ import {
   setCachedAgenda,
   enqueueAction,
   processOfflineQueue,
-  subscribeOfflineSync
+  subscribeOfflineSync,
+  subscribeSyncedAgenda,
+  hasPendingActions
 } from '../services/offlineSync';
 import { useAgendaSocket } from '../hooks/useAgendaSocket';
 
@@ -127,6 +129,8 @@ export default function AgendaDetail() {
         const response = await fetch(`/api/agendas/${id}`);
         if (response.ok) {
           const data = await response.json();
+          // Changes made offline are not on the server yet: its state is older than ours
+          if (hasPendingActions(id)) return;
           if (data?.items && prevItemsRef.current !== null) {
             const newItems = data.items.filter((item: any) => {
               return !prevItemsRef.current?.some((prev: any) => (prev._id || prev.id) === (item._id || item.id));
@@ -262,7 +266,7 @@ export default function AgendaDetail() {
     });
   }, [id, currentUser, refreshAchievements]);
 
-  const handleLiveAgendaUpdate = useCallback((updatedData: any) => {
+  const applyServerAgenda = useCallback((updatedData: any) => {
     if (!updatedData) return;
     if (updatedData.items && prevItemsRef.current !== null) {
       const newItems = updatedData.items.filter((item: any) => {
@@ -313,6 +317,21 @@ export default function AgendaDetail() {
     setRefreshAchievements(prev => prev + 1);
   }, [id]);
 
+  // Live updates from other devices. While changes made offline still wait to be sent, the
+  // server's state is older than ours and would jump the page (and a presentation) back.
+  const handleLiveAgendaUpdate = useCallback((updatedData: any) => {
+    if (!updatedData || (id && hasPendingActions(id))) return;
+    applyServerAgenda(updatedData);
+  }, [id, applyServerAgenda]);
+
+  // Answer of the server once the offline changes were saved: the authoritative state
+  useEffect(() => {
+    if (!id) return;
+    return subscribeSyncedAgenda((syncedAgendaId, updatedAgenda) => {
+      if (syncedAgendaId === id) applyServerAgenda(updatedAgenda);
+    });
+  }, [id, applyServerAgenda]);
+
   const { isConnected, activeCount, activeUsers } = useAgendaSocket({
     agendaId: id,
     currentUser,
@@ -350,11 +369,7 @@ export default function AgendaDetail() {
     });
 
     if (navigator.onLine) {
-      processOfflineQueue((syncedAgendaId, updatedAgenda) => {
-        if (syncedAgendaId === id) {
-          setAgenda(updatedAgenda);
-        }
-      });
+      processOfflineQueue();
     }
 
     return () => {
@@ -591,24 +606,23 @@ export default function AgendaDetail() {
   }, [currentUser?.id, currentUser?._id, currentUser?.name]);
 
   useEffect(() => {
+    // A running meeting opens for everyone, also when the agenda is closed for new items
     if (
       currentUser &&
       agenda?.liveMeetingActive &&
       !hasAutoJoinedLiveMeetingRef.current &&
-      !agenda.isManuallyClosed &&
       agenda.liveMeetingStatus !== 'completed'
     ) {
       hasAutoJoinedLiveMeetingRef.current = true;
       setIsLiveMeetingOpen(true);
     }
-  }, [currentUser, agenda?.liveMeetingActive, agenda?.isManuallyClosed, agenda?.liveMeetingStatus]);
+  }, [currentUser, agenda?.liveMeetingActive, agenda?.liveMeetingStatus]);
 
   const handleUserIdentified = (user: any) => {
     setCurrentUser(user);
     setShowUserModal(false);
     if (
       agenda?.liveMeetingActive &&
-      !agenda.isManuallyClosed &&
       agenda.liveMeetingStatus !== 'completed'
     ) {
       hasAutoJoinedLiveMeetingRef.current = true;
@@ -1071,8 +1085,9 @@ export default function AgendaDetail() {
 
       <PasskeyHintBanner currentUser={currentUser} />
 
+      {/* The presentation goes first; open transfers wait until it is closed */}
       <PendingTransfersModal
-        visible={showTransfersModal}
+        visible={showTransfersModal && !isLiveMeetingOpen}
         onHide={() => setShowTransfersModal(false)}
         items={pendingTransfers}
         attendees={agenda.attendees || []}
