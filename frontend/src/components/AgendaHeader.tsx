@@ -12,6 +12,7 @@ import SectionCollapseToggle from './SectionCollapseToggle';
 import SectionSummary from './SectionSummary';
 import { useCollapsedSection } from '../hooks/useCollapsedSection';
 import { toComicCaps } from '../utils/textUtils';
+import { isAgendaClosedForItems } from '../utils/agendaOverview';
 import { getNotificationPermissionState, requestNotificationPermission } from '../services/notificationService';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -46,6 +47,7 @@ interface AgendaData {
   location?: LocationObj;
   menuUrl?: string;
   closeBeforeHours?: number;
+  isManuallyClosed?: boolean;
   includeStandardItems?: boolean;
   liveMeetingActive?: boolean;
   liveMeetingStatus?: string;
@@ -176,6 +178,10 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
   const navigate = useNavigate();
   const [editField, setEditField] = useState<string | null>(null);
   const [tempValue, setTempValue] = useState<any>('');
+  // A closed agenda stays closed: only the creator may still move the date, and that does not reopen it
+  const isClosed = isAgendaClosedForItems(agenda);
+  const dateLocked = isClosed && !isCreator;
+  const scheduleUpdate = (updates: Partial<AgendaData>) => onUpdate(isClosed ? { ...updates, isManuallyClosed: true } : updates);
   const [showQR, setShowQR] = useState(false);
   const [notifPermission, setNotifPermission] = useState(getNotificationPermissionState);
   const calendarRef = useRef<any>(null);
@@ -397,7 +403,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   const toggleStandardItems = async () => {
-    if (!isCreator || agenda.liveMeetingActive) return;
+    if (!isCreator || agenda.liveMeetingActive || isClosed) return;
     const enable = !agenda.includeStandardItems;
     if (!enable && !window.confirm('Begrüßung, Neuer Termin und Location werden inkl. Kommentaren aus der Agenda entfernt. Fortfahren?')) {
       return;
@@ -465,8 +471,11 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
           }
         });
       } else if (editField === 'date') {
+        if (dateLocked) return;
         const dateVal = tempValue instanceof Date ? tempValue.toISOString() : tempValue;
-        await onUpdate({ date: dateVal });
+        await scheduleUpdate({ date: dateVal });
+      } else if (editField === 'closeBeforeHours') {
+        await scheduleUpdate({ closeBeforeHours: tempValue });
       } else {
         await onUpdate({ [editField]: tempValue });
       }
@@ -680,11 +689,13 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                   ref={calendarRef}
                   value={agenda.date ? parseISO(agenda.date) : null}
                   onChange={async (e) => {
-                    if (e.value) {
+                    if (e.value && !dateLocked) {
                       const newDate = e.value as Date;
-                      await onUpdate({ date: newDate.toISOString() });
+                      await scheduleUpdate({ date: newDate.toISOString() });
                     }
                   }}
+                  disabled={dateLocked}
+                  data-testid="agenda-date-input"
                   showTime
                   hourFormat="24"
                   dateFormat="dd.mm.yy"
@@ -694,6 +705,18 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                   panelClassName="comic-panel-dark"
                 />
               </div>
+              {dateLocked ? (
+                <Button
+                  icon="pi pi-lock"
+                  rounded
+                  text
+                  disabled
+                  data-testid="agenda-date-locked"
+                  className="text-gray-600 opacity-40 flex-shrink-0 ml-1 sm:ml-2 cursor-default"
+                  title="Die Agenda ist geschlossen: Nur der Ersteller kann das Datum ändern"
+                  aria-label="Datum gesperrt"
+                />
+              ) : (
               <Button
                 icon="pi pi-pencil"
                 rounded
@@ -711,6 +734,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
                 }}
                 className="text-gray-400 hover:text-yellow-400 flex-shrink-0 ml-1 sm:ml-2"
               />
+              )}
             </div>
 
             {/* Ort */}
@@ -802,11 +826,13 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
             {/* Standardpunkte (Begrüßung, Neuer Termin, Location) */}
             <div
               data-testid="standard-items-setting"
-              className={`comic-panel-dark px-3 sm:px-4 py-2 flex align-items-center justify-content-between min-h-4rem h-auto w-full ${isCreator && !agenda.liveMeetingActive ? 'cursor-pointer' : ''}`}
+              className={`comic-panel-dark px-3 sm:px-4 py-2 flex align-items-center justify-content-between min-h-4rem h-auto w-full ${isCreator && !agenda.liveMeetingActive && !isClosed ? 'cursor-pointer' : ''}`}
               onClick={toggleStandardItems}
               title={
                 agenda.liveMeetingActive
                   ? 'Während einer laufenden Sitzung nicht änderbar'
+                  : isClosed
+                  ? 'Die Agenda ist geschlossen: Agendapunkte können nicht mehr geändert werden'
                   : 'Begrüßung, Neuer Termin und Location als erste Punkte der Agenda'
               }
             >
@@ -819,7 +845,7 @@ export default function AgendaHeader({ agenda, onUpdate, currentUser, isCreator,
               {isCreator ? (
                 <InputSwitch
                   checked={!!agenda.includeStandardItems}
-                  disabled={!!agenda.liveMeetingActive}
+                  disabled={!!agenda.liveMeetingActive || isClosed}
                   onChange={() => {}}
                   className="flex-shrink-0 ml-1 sm:ml-2"
                   aria-label="Standardpunkte umschalten"

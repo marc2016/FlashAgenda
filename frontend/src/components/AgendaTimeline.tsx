@@ -151,6 +151,8 @@ const sortWithPinned = (
   return result as AgendaItem[];
 };
 
+const CLOSED_HINT = 'Die Agenda ist geschlossen: Agendapunkte können nicht mehr geändert werden';
+
 // ─── Memoized AgendaCard ───────────────────────────────────────────────────
 interface AgendaCardProps {
   item: AgendaItem;
@@ -159,6 +161,8 @@ interface AgendaCardProps {
   currentUser: any;
   attendees: any[];
   isCreator: boolean;
+  /** The agenda is closed: items keep their content, only meeting actions stay possible. */
+  isLocked: boolean;
   onToggleCompleted: (index: number) => void;
   onToggleUpvote: (index: number) => void;
   onTogglePinned: (index: number) => void;
@@ -180,6 +184,7 @@ const AgendaCard = memo(function AgendaCard({
   currentUser,
   attendees,
   isCreator,
+  isLocked,
   onToggleCompleted,
   onToggleUpvote,
   onTogglePinned,
@@ -403,7 +408,7 @@ const AgendaCard = memo(function AgendaCard({
                     }
                     size="sm"
                   />
-                  {recipientAttendeeData.status === 'pending' && isItemCreator && onCancelTransfer && (
+                  {recipientAttendeeData.status === 'pending' && isItemCreator && !isLocked && onCancelTransfer && (
                     <Button
                       icon="pi pi-times"
                       rounded
@@ -479,11 +484,11 @@ const AgendaCard = memo(function AgendaCard({
 
           <button
             type="button"
-            disabled={!isItemCreator}
+            disabled={!isItemCreator || isLocked}
             className="comic-group-btn"
-            title={isItemCreator ? 'Agendapunkt an Teilnehmer übertragen' : 'Nur der Ersteller kann diesen Agendapunkt übertragen'}
+            title={isLocked ? CLOSED_HINT : isItemCreator ? 'Agendapunkt an Teilnehmer übertragen' : 'Nur der Ersteller kann diesen Agendapunkt übertragen'}
             onClick={() => {
-              if (isItemCreator && onOpenTransferModal) onOpenTransferModal(index);
+              if (isItemCreator && !isLocked && onOpenTransferModal) onOpenTransferModal(index);
             }}
             data-testid={`transfer-item-${index}`}
           >
@@ -492,24 +497,26 @@ const AgendaCard = memo(function AgendaCard({
 
           <button
             type="button"
-            disabled={!isItemCreator}
+            disabled={!isItemCreator || isLocked}
             className="comic-group-btn"
-            title={isItemCreator ? 'Titel & Beschreibung bearbeiten' : 'Nur der Ersteller kann Titel & Beschreibung bearbeiten'}
+            title={isLocked ? CLOSED_HINT : isItemCreator ? 'Titel & Beschreibung bearbeiten' : 'Nur der Ersteller kann Titel & Beschreibung bearbeiten'}
             onClick={() => {
-              if (isItemCreator) onEdit(index);
+              if (isItemCreator && !isLocked) onEdit(index);
             }}
+            data-testid={`edit-item-${index}`}
           >
             <i className="pi pi-pencil text-base"></i>
           </button>
 
           <button
             type="button"
-            disabled={!isItemCreator}
+            disabled={!isItemCreator || isLocked}
             className="comic-group-btn comic-group-btn-danger"
-            title={isItemCreator ? 'Agendapunkt löschen' : 'Nur der Ersteller kann diesen Agendapunkt löschen'}
+            title={isLocked ? CLOSED_HINT : isItemCreator ? 'Agendapunkt löschen' : 'Nur der Ersteller kann diesen Agendapunkt löschen'}
             onClick={() => {
-              if (isItemCreator) onDelete(index);
+              if (isItemCreator && !isLocked) onDelete(index);
             }}
+            data-testid={`delete-item-${index}`}
           >
             <i className="pi pi-trash text-base"></i>
           </button>
@@ -1240,6 +1247,7 @@ export default function AgendaTimeline({
 
   const deleteItem = useCallback(
     async (index: number) => {
+      if (isClosed) return;
       const itemToDelete = items[index];
       if (itemToDelete) {
         const itemCreatedBy = itemToDelete.createdBy;
@@ -1270,7 +1278,7 @@ export default function AgendaTimeline({
       const updatedItems = items.filter((_, i) => i !== index);
       await onUpdate(updatedItems);
     },
-    [items, onUpdate, isCreator, currentUser]
+    [items, onUpdate, isCreator, currentUser, isClosed]
   );
 
   const sortByDate = useCallback(async () => {
@@ -1318,7 +1326,7 @@ export default function AgendaTimeline({
   }, [agenda?.liveMeetingActive, items, onUpdate, onUpdateAgenda, sortOrder]);
 
   const saveItem = useCallback(async () => {
-    if (!title.trim() || isSaving) return;
+    if (!title.trim() || isSaving || isClosed) return;
     setIsSaving(true);
     try {
       const updatedItems = [...items];
@@ -1380,6 +1388,7 @@ export default function AgendaTimeline({
       setIsSaving(false);
     }
   }, [
+    isClosed,
     title,
     description,
     imageUrls,
@@ -1558,6 +1567,7 @@ export default function AgendaTimeline({
         currentUser={currentUser}
         attendees={attendees}
         isCreator={isCreator}
+        isLocked={isClosed}
         onToggleCompleted={toggleCompleted}
         onToggleUpvote={toggleUpvote}
         onTogglePinned={togglePinned}
@@ -1577,6 +1587,7 @@ export default function AgendaTimeline({
       currentUser,
       attendees,
       isCreator,
+      isClosed,
       toggleCompleted,
       toggleUpvote,
       togglePinned,
@@ -1791,7 +1802,7 @@ export default function AgendaTimeline({
             >
               <i className="pi pi-lock text-yellow-400 text-sm" />
               <span className="text-gray-200 text-xs sm:text-sm font-semibold">Agenda ist geschlossen</span>
-              <span className="text-gray-400 text-xs hidden sm:inline">— Keine neuen Agendapunkte möglich</span>
+              <span className="text-gray-400 text-xs hidden sm:inline">— Agendapunkte können nicht mehr hinzugefügt oder geändert werden</span>
             </div>
           )}
 
@@ -2054,12 +2065,19 @@ export default function AgendaTimeline({
             </div>
           )}
 
+          {isClosed && (
+            <div className="flex align-items-center gap-2 mt-3 text-yellow-300 text-xs sm:text-sm font-bold" role="alert" data-testid="item-dialog-closed">
+              <i className="pi pi-lock" aria-hidden="true" />
+              <span>Die Agenda wurde inzwischen geschlossen – Änderungen können nicht mehr gespeichert werden.</span>
+            </div>
+          )}
+
           <div className="flex gap-2 mt-3">
             {editingIndex !== null && (
               <Button
                 label="Löschen"
                 icon="pi pi-trash"
-                disabled={isSaving}
+                disabled={isSaving || isClosed}
                 onClick={async () => {
                   await deleteItem(editingIndex);
                   setVisible(false);
@@ -2073,7 +2091,7 @@ export default function AgendaTimeline({
               loading={isSaving}
               onClick={saveItem}
               className="p-button-warning flex-1"
-              disabled={!title.trim()}
+              disabled={!title.trim() || isClosed}
             />
           </div>
         </div>

@@ -76,6 +76,75 @@ export function isAgendaClosed(agenda: { isManuallyClosed?: boolean; date?: stri
   return false;
 }
 
+export const CLOSED_ITEM_LOCKED_MESSAGE = 'Die Agenda ist geschlossen: Agendapunkte können nicht mehr geändert werden.';
+
+const plain = (value: any): any => (value && typeof value.toObject === 'function' ? value.toObject() : value);
+const text = (value: any): string => (typeof value === 'string' ? value : value == null ? '' : String(value));
+
+/** The parts of an item its owner writes; they freeze once the agenda is closed. */
+function lockedItemContent(raw: any): string {
+  const item = plain(raw) || {};
+  const location = plain(item.location);
+  const poll = plain(item.poll);
+  return JSON.stringify({
+    title: text(item.title),
+    description: text(item.description),
+    imageUrl: text(item.imageUrl),
+    imageUrls: Array.isArray(item.imageUrls) ? item.imageUrls.map(text) : [],
+    location: location && location.name ? { name: text(location.name), lat: Number(location.lat), lng: Number(location.lng) } : null,
+    createdBy: text(item.createdBy),
+    author: text(item.author),
+    systemKey: text(item.systemKey),
+    // Voting stays possible; the question and its options do not change
+    poll: poll && Array.isArray(poll.options) && poll.options.length > 0
+      ? {
+          question: text(poll.question),
+          allowMultiple: !!poll.allowMultiple,
+          options: poll.options.map((o: any) => ({ id: text(plain(o)?.id), text: text(plain(o)?.text) })),
+        }
+      : null,
+  });
+}
+
+function transferKey(raw: any): string {
+  const t = plain(raw);
+  if (!t || !t.toUserName) return '';
+  return JSON.stringify({ to: text(t.toUserId), name: text(t.toUserName), status: text(t.status) });
+}
+
+/** Answering an open transfer (accept or decline) is the only transfer change a closed agenda allows. */
+function isAllowedTransferChange(before: any, after: any): boolean {
+  if (transferKey(before) === transferKey(after)) return true;
+  const old = plain(before);
+  if (!old || old.status !== 'pending') return false;
+  const next = plain(after);
+  if (!next || !next.toUserName) return true;
+  return next.status === 'accepted' && text(next.toUserName) === text(old.toUserName) && text(next.toUserId) === text(old.toUserId);
+}
+
+/**
+ * Checks an item update against a closed agenda: items may not be added, removed or reworded.
+ * What happens in the meeting stays possible: done/pinned, likes, votes, comments, durations.
+ * Returns an error message or null.
+ */
+export function findClosedItemChange(oldItems: any[], newItems: any[]): string | null {
+  const before = new Map<string, any>();
+  for (const item of oldItems || []) {
+    if (item && item._id) before.set(item._id.toString(), item);
+  }
+  const seen = new Set<string>();
+  for (const next of newItems || []) {
+    const id = next && next._id ? next._id.toString() : '';
+    const old = id ? before.get(id) : undefined;
+    if (!old) return 'Agenda ist bereits geschlossen für neue Punkte';
+    seen.add(id);
+    if (lockedItemContent(old) !== lockedItemContent(next)) return CLOSED_ITEM_LOCKED_MESSAGE;
+    if (!isAllowedTransferChange(old.transferredTo, next.transferredTo)) return CLOSED_ITEM_LOCKED_MESSAGE;
+  }
+  if (seen.size < before.size) return 'Die Agenda ist geschlossen: Agendapunkte können nicht mehr gelöscht werden.';
+  return null;
+}
+
 export const STANDARD_ITEMS = [
   { systemKey: 'welcome', title: 'Begrüßung' },
   { systemKey: 'next_meeting', title: 'Neuer Termin' },
@@ -782,6 +851,36 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
       }
     }
 
+    // A closed agenda stays closed: moving the date (or the deadline) must not reopen it.
+    const wasClosed = isAgendaClosed(existingAgenda);
+    const changesSchedule =
+      (req.body.date !== undefined && req.body.date !== existingAgenda.date) ||
+      (req.body.time !== undefined && req.body.time !== existingAgenda.time) ||
+      (req.body.closeBeforeHours !== undefined && req.body.closeBeforeHours !== existingAgenda.closeBeforeHours);
+    let keepClosed = false;
+    if (wasClosed && changesSchedule) {
+      if (!canManageAgenda(existingAgenda, req.body.userId, req.body.userName)) {
+        res.status(403).json({ message: 'Die Agenda ist geschlossen: Nur der Ersteller kann das Datum noch ändern.' });
+        return;
+      }
+      // The creator may move the meeting; reopening stays an explicit step
+      keepClosed = req.body.isManuallyClosed !== false;
+    }
+
+    // An explicit reopen by the creator (checked above) lifts the lock for this request
+    const reopens = wasClosed && req.body.isManuallyClosed === false && !isAgendaClosed({
+      isManuallyClosed: false,
+      date: req.body.date ?? existingAgenda.date,
+      closeBeforeHours: req.body.closeBeforeHours ?? existingAgenda.closeBeforeHours,
+    });
+    const itemsLocked = wasClosed && !reopens;
+
+    if (itemsLocked && req.body.includeStandardItems !== undefined &&
+        !!req.body.includeStandardItems !== !!existingAgenda.includeStandardItems) {
+      res.status(403).json({ message: CLOSED_ITEM_LOCKED_MESSAGE });
+      return;
+    }
+
     // Set createdBy if not present and passed in request
     if (!existingAgenda.createdBy && req.body.createdBy) {
       existingAgenda.createdBy = req.body.createdBy;
@@ -789,10 +888,12 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
 
     // Validation: Check if adding new items after deadline
     if (req.body.items && Array.isArray(req.body.items)) {
-      const hasNewItem = req.body.items.some((item: any) => !item._id);
-      if (hasNewItem && isAgendaClosed(existingAgenda)) {
-        res.status(403).json({ message: 'Agenda ist bereits geschlossen für neue Punkte' });
-        return;
+      if (itemsLocked) {
+        const closedChange = findClosedItemChange(existingAgenda.items || [], req.body.items);
+        if (closedChange) {
+          res.status(403).json({ message: closedChange });
+          return;
+        }
       }
 
       // Validation: Only item creator (or agenda creator) can delete an item
@@ -850,6 +951,9 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
     }
     if (req.body.isManuallyClosed !== undefined && req.body.isManuallyClosed !== existingAgenda.isManuallyClosed) {
       auditDetails.push(req.body.isManuallyClosed ? 'Agenda manuell geschlossen' : 'Agenda manuell wieder geöffnet');
+    }
+    if (keepClosed && existingAgenda.isManuallyClosed !== true) {
+      auditDetails.push('Agenda bleibt geschlossen');
     }
 
     const standardItemsChanged =
@@ -965,6 +1069,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
         (existingAgenda as any)[field] = req.body[field];
       }
     }
+    if (keepClosed) existingAgenda.isManuallyClosed = true;
     if (Array.isArray(req.body.attendees)) {
       (existingAgenda as any).attendees = mergeAttendeeSecrets(previousAttendees, req.body.attendees);
     }
@@ -990,6 +1095,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
               (freshAgenda as any)[field] = req.body[field];
             }
           }
+          if (keepClosed) freshAgenda.isManuallyClosed = true;
           if (Array.isArray(req.body.attendees)) {
             (freshAgenda as any).attendees = mergeAttendeeSecrets(freshPrevious, req.body.attendees);
           }
@@ -1304,6 +1410,19 @@ router.put('/:id/items/:itemId', async (req: Request, res: Response): Promise<vo
       return;
     }
 
+    if (isAgendaClosed(agenda)) {
+      const current = typeof (item as any).toObject === 'function' ? (item as any).toObject() : item;
+      const proposed: any = { ...current };
+      for (const field of ['title', 'description', 'imageUrl', 'location', 'poll', 'createdBy', 'author', 'transferredTo'] as const) {
+        if (req.body?.[field] !== undefined) proposed[field] = req.body[field];
+      }
+      const closedChange = findClosedItemChange([current], [proposed]);
+      if (closedChange) {
+        res.status(403).json({ message: closedChange });
+        return;
+      }
+    }
+
     if (req.body?.imageUrl !== undefined) {
       if (!isSafeImageUrl(req.body.imageUrl)) {
         res.status(400).json({ message: 'Ungültiges oder unsicheres Bild-URL-Format' });
@@ -1391,6 +1510,10 @@ router.delete('/:id/items/:itemId', async (req: Request, res: Response): Promise
       return;
     }
     const itemToDelete = agenda.items.find((i: any) => i._id.toString() === req.params.itemId);
+    if (itemToDelete && isAgendaClosed(agenda)) {
+      res.status(403).json({ message: 'Die Agenda ist geschlossen: Agendapunkte können nicht mehr gelöscht werden.' });
+      return;
+    }
     const itemTitle = itemToDelete ? itemToDelete.title : 'Unbekannter Punkt';
     const userName = (req.body && req.body.userName) || (req.query && req.query.userName as string) || 'Benutzer';
 
