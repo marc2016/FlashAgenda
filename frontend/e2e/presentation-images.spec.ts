@@ -93,10 +93,12 @@ test.describe('FlashAgenda - Enlarge images in the presentation', () => {
     await expect(lightbox(page)).toBeVisible();
     await expect(page.getByTestId('lightbox-title')).toHaveText('Bild 1 von 2');
     await expect(page.getByTestId('lightbox-image')).toHaveAttribute('src', RED);
-    // Larger than the thumbnail
-    const big = (await page.getByTestId('lightbox-image').boundingBox())!;
+    // Larger than the thumbnail (measured once the opening animation is done)
     const small = (await first.boundingBox())!;
-    expect(big.width * big.height).toBeGreaterThan(small.width * small.height * 1.3);
+    await expect.poll(async () => {
+      const big = (await page.getByTestId('lightbox-image').boundingBox())!;
+      return big.width * big.height;
+    }).toBeGreaterThan(small.width * small.height * 1.3);
 
     await page.getByTestId('lightbox-next').click();
     await expect(page.getByTestId('lightbox-title')).toHaveText('Bild 2 von 2');
